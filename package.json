@@ -1,0 +1,28 @@
+{
+  "name": "flakehunter",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "vitest run --dir=tests",
+    "hunt": "node cli.mjs",
+    "omega": "node omega.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "gate": "node gate.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "latest",
+    "@future-agi/omega-sdk": "latest",
+    "@future-agi/omega-memory": "latest"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0",
+    "vitest": "^4.0.0",
+    "typescript": "^5.9.0",
+    "@future-agi/omega": "latest"
+  }
+}

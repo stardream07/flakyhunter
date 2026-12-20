@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flakehunter · Moonlit Bridge</title>
+<style>body{background:#0a0a1a;margin:0;padding:clamp(8px,4vw,60px)}main{max-width:820px;margin:auto}</style></head>
+<body><main><div id="momo-hunt">
+<style>
+#momo-hunt{font:14px/1.55 system-ui,sans-serif; color:#f2efff;background:#121229;border:1px solid #383655;border-radius:18px;overflow:hidden;color-scheme:dark;--mint:#8ff2d0;--dim:#b7b4d1}
+#momo-hunt *{box-sizing:border-box}
+#momo-hunt header,#momo-hunt .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+#momo-hunt header{padding:16px 20px;background:#1c1b36}
+#momo-hunt h2{margin:0;font:700 21px/1.2 Georgia,serif;letter-spacing:.3px;color:#fff5d1}
+#momo-hunt .eyebrow{letter-spacing:1.4px;font:600 11px/1.6 ui-monospace,monospace;text-transform:uppercase;color:#cec7ff}
+#momo-hunt .tag{color:var(--mint);font:12px ui-monospace,monospace}
+#momo-hunt canvas{width:100%;display:block;image-rendering:pixelated}
+#momo-hunt .deck{padding:18px 20px}
+#momo-hunt p{margin:6px 0 12px;color:var(--dim);font-size:14px}
+#momo-hunt button,#momo-hunt select{min-height:40px;border:1px solid #474568;background:#242340;color:#f2efff;border-radius:8px;padding:8px 13px;font:600 13px system-ui;max-width:100%;cursor:pointer}
+#momo-hunt button:disabled,#momo-hunt select:disabled{opacity:.5;cursor:default}
+#momo-hunt button:hover:not(:disabled){filter:brightness(1.18)}
+#momo-hunt .primary{background:var(--mint);color:#112923;border-color:var(--mint)}
+#momo-hunt .track{display:flex;gap:3px;margin:10px 0 12px;min-height:12px}
+#momo-hunt .track i{background:#343353;border-radius:2px;flex:1}
+#momo-hunt .track .good{background:#76dcba}
+#momo-hunt .track .bad{background:#ff899f}
+#momo-hunt .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+#momo-hunt details{border-top:1px solid #373654;margin-top:16px;padding-top:12px;color:var(--dim)}
+#momo-hunt summary{cursor:pointer;color:#efe9ff;font-weight:550}
+#momo-hunt .log{font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:10px}
+#momo-hunt .log div{padding:7px 0;border-top:1px solid #302f4b}
+#momo-hunt .log b{color:var(--mint)}
+#momo-hunt .log .err{color:#ff9cb2}
+#momo-hunt .log small{display:block;font:inherit;color:#b2b0cd}
+#momo-hunt .desc{min-height:42px}
+#momo-hunt .dim{color:var(--dim);font-size:12px}
+@media(max-width:475px){#momo-hunt .deck,#momo-hunt header{padding:14px}#momo-hunt .controls button{flex:1}#momo-hunt .controls select{width:100%}}
+</style>
+<header><h2>Flakehunter</h2><span class="eyebrow">01 &nbsp; / &nbsp; Moonlit bridge</span></header>
+<canvas width="400" height="144" role="img" aria-label="Momo, a hooded chibi hunter, tracks a glitch ghost on a moonlit bridge"></canvas>
+<div class="deck">
+<div class="row"><span class="eyebrow">Cart suite &nbsp;·&nbsp; 8 tests</span><span class="tag" id="fh-progress">Ready</span></div>
+<div class="track" aria-hidden="true" id="fh-track"></div>
+<section aria-live="polite"><h2 id="fh-status">The case of the missing 20%</h2>
+<p class="desc" id="fh-detail">A ₹100 cart sometimes costs ₹80 without a coupon. Help Momo catch the test that leaves a discount behind.</p></section>
+<div class="controls">
+<button class="primary" id="fh-start">Start hunt</button><button id="fh-replay" disabled>Replay</button>
+<select aria-label="Repair strategy" id="fh-mode"><option value="fresh">Fresh cart per test</option><option value="skip">Try skipping price test</option></select>
+</div>
+<details id="fh-journal"><summary>Hunter’s journal &nbsp;·&nbsp; <span id="fh-count">0 runs</span></summary>
+<div class="log" id="fh-log"></div></details>
+<p class="dim">Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes</p>
+</div></div>
+<script>
+(()=>{
+// A test order is the data needed to reproduce the defect.
+class Cart {
+  constructor() { this.items = []; this.discount = 0 }
+  add(cents) { this.items.push(cents); return this }
+  coupon(percent) { this.discount = percent; return this }
+  total() {
+    return Math.round(this.items.reduce((sum, n) => sum + n, 0) *
+      (100 - this.discount) / 100)
+  }
+}
+const leaking = () => {
+  const shared = new Cart().add(10000)
+  return () => shared
+}
+const isolated = () => () => new Cart().add(10000)
+const cases = [
+  ['coupon', 8000, cart => cart.coupon(20).total()],
+  ['price', 10000, cart => cart.total()],
+  ['empty', 0, () => new Cart().total()],
+  ['sum', 550, () => new Cart().add(200).add(350).total()],
+  ['free', 0, () => new Cart().add(200).coupon(100).total()],
+  ['round', 76, () => new Cart().add(101).coupon(25).total()],
+  ['zero', 125, () => new Cart().add(125).coupon(0).total()],
+  ['quantity', 600, () => new Cart().add(300).add(300).total()]
+]
+function order(seed) {
+  if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff)
+    throw new Error('Invalid seed')
+  const ids = cases.map(([name]) => name)
+  let x = Math.imul(seed, 0x9e3779b9) >>> 0
+  for (let i = ids.length - 1; i > 0; i--) {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    const j = Math.floor(x / 4294967296 * (i + 1))
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+  }
+  return ids
+}
+function run(seed, factory = leaking, selected = order(seed)) {
+  const fixture = factory()
+  const checks = selected.map(name => {
+    const spec = cases.find(row => row[0] === name)
+    if (!spec) throw new Error('Unknown test')
+    const [, expected, evaluate] = spec
+    const actual = evaluate(fixture())
+    return { name, expected, actual, pass: expected === actual }
+  })
+  return { seed, checks, pass: checks.every(row => row.pass) }
+}
+function classify(rows, name) {
+  const results = rows.map(row => row.checks.find(test => test.name === name)?.pass)
+  if (!results.length || results.some(x => typeof x !== 'boolean')) return 'incomplete'
+  if (results.every(Boolean)) return 'stable'
+  return results.some(Boolean) ? 'intermittent' : 'consistent failure'
+}
+function evidence(rows) {
+  const suspect = classify(rows, 'price') === 'intermittent'
+  const matches = rows.every(({checks}) => {
+    const names = checks.map(test => test.name)
+    return names.includes('coupon') && names.includes('price') &&
+      (names.indexOf('coupon') < names.indexOf('price')) === !checks.find(t => t.name === 'price').pass &&
+      checks.every(t => t.name === 'price' || t.pass)
+  })
+  return suspect && matches
+}
+const original = 'const fixture = leaking'
+const allowed = 'const fixture = isolated'
+function acceptPatch(candidate) {
+  return typeof candidate === 'string' && candidate.trim() === allowed
+}
+function seeds(count, base = 1) {
+  return Array.from({length: count}, (_, i) => base + i)
+}
+
+function makeScene(canvas) {
+  const c = canvas.getContext('2d')
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  let mode='idle', start=0, timer
+  const ink='#10102b'
+  function box(x,y,w,h,color) {
+    c.fillStyle=color
+    c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
+  }
+  function orb(x,y,r,color) {
+    for(let j=-r;j<=r;j++){
+      const d=Math.floor(Math.sqrt(r*r-j*j))
+      box(x-d,y+j,2*d+1,1,color)
+    }
+  }
+  function glow(x,y,r,color) {
+    const g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,color)
+    g.addColorStop(1,'transparent')
+    box(x-r,y-r,r*2,r*2,g)
+  }
+  function star(x,y,r,color) {
+    box(x-r,y,2*r+1,1,color)
+    box(x,y-r,1,2*r+1,color)
+  }
+  function pine(x,y,h,col) {
+    box(x-1,y-h,3,h,col)
+    for(let j=0;j<h*0.89;j++){
+      const d=Math.round((1+j*.25)*(1-(j%Math.ceil(h*.19))/(h*.46))+.5)
+      box(x-d,y-h+j,2*d+1,1,col)
+    }
+  }
+  const palette={x:ink,h:'#202047',v:'#484089',b:'#7775c4',s:'#f7c4a6',i:'#fff3dc',a:'#ffce61',g:'#b46d3f',r:'#ea435c',d:'#9c2850',t:'#ad9bd3',p:'#a058cf',m:'#fa6fbf',l:'#fff6b8'}
+  function sprite(pattern,x,y,scale=1) {
+    pattern.forEach((row,j)=>[...row].forEach((k,i)=>{
+      if(palette[k]) box(x+i*scale,y+j*scale,scale,scale,palette[k])
+    }))
+  }
+  const hero=[
+    '.......xxxxxxx......',
+    '.....xxbbvvvvhxx....',
+    '....xbvvvvvvvvhhx...',
+    '...xbvvvvvvvvvvhhx..',
+    '..xbvvvhhaahhhvvhhx.',
+    '..xvvvhhaaaaxxxxxhx.',
+    '.xbvvhhxvaaiiiiiixx.',
+    '.xvvhxxhiiiiiitiiix.',
+    'xvvhhxxiiiiitissitx.',
+    'xvhhxxhiitissssssix.',
+    'xhhhxxhitsssxsssx.x.',
+    '.xhhxxhisssixssix.x.',
+    '.xhhxxtissssxsssx.x.',
+    '..xhxxtissrssssrsx..',
+    '...xxxxxitssssssx...',
+    '....xrrrrxxxxxxx....',
+    '....xddrrrrrrrax....',
+    '...xvvhxdddddghx....',
+    '...xvhxvhhahhhvx....',
+    '..xhhxgxvvaghxggx...',
+    '..xhhxsxhhahhxssx...',
+    '.xvhvhxgggaggxxx....',
+    '.xhhhhvvvvvvvhx.....',
+    'xhhhxxxxxxxxxxx.....',
+    'xxxx.xgggx.xgggx....',
+    '.....xhhxx.xhhxx....',
+    '.....xxxxx.xxxxx....']
+  const ghost=[
+    '......xxxxxx.....',
+    '....xxmpppppxx...',
+    '...xmpppppppvx...',
+    '..xmppppppppvvx..',
+    '.xppxxxxxxxxxvvx.',
+    '.xpxxxxxxxxxxxvx.',
+    '.xpxmmxxxxxmmxvx.',
+    '.xpxxmmxxxmmxxvx.',
+    '.xpxxxxxxxxxxxvx.',
+    '.xpvxxixixiixvvx.',
+    '..xpvxxxxxxxvvx..',
+    '..xppvvvvvvvvvx..',
+    '.xpppvxxvvxxvvx..',
+    'xvvxxx..xx..xvx..',
+    'xxx..........xx..']
+  function paint(t) {
+    const dawn=mode==='clear'
+    const a=(t-start)/1000, wave=reduced?0:Math.sin(t/310)
+    const slash=mode==='strike', hit=slash && a>.28
+    const wind=mode==='scan' || mode==='verify'
+    const sky=c.createLinearGradient(0,0,0,108)
+    sky.addColorStop(0,dawn?'#503876':'#11123e')
+    sky.addColorStop(.55,dawn?'#ef8885':'#413991')
+    sky.addColorStop(1,dawn?'#ffd589':'#c17dce')
+    box(0,0,400,144,sky)
+    for(let i=0;i<94;i++){
+      const x=(i*173+17)%400,y=(i*i*43+9)%78
+      c.globalAlpha=.58+Math.sin(i+t/400)*.27
+      star(x,y,i%13===0?1:0,'#ffeddc')
+    }
+    c.globalAlpha=1
+    const moonY=dawn?55:26
+    glow(202,moonY,41,dawn?'#ffca70':'#a0a5ff')
+    orb(202,moonY,13,dawn?'#fff1af':'#f2faff')
+    if(!dawn) orb(207,moonY-4,11,'#373885')
+    for(let j=0;j<3;j++)for(let x=0;x<400;x++) {
+      const h=Math.round(58+16*j+13*Math.sin(x*.042+j*2)+4*Math.sin(x*.12)+Math.sin(x*.7))
+      box(x,h,1,106-h,[dawn?'#9a5484':'#544796','#342e74','#252555'][j])
+    }
+    for(let i=0;i<29;i++) pine((i*97)%400,107,15+(i*13)%30,'#191d49')
+    for(let i=0;i<6;i++){
+      pine(i*14,113,128-i*14+(i%2)*8,'#101331')
+      pine(398-i*14,113,125-i*15+(i%2)*17,'#101331')
+    }
+    box(0,115,400,29,'#111331')
+    for(let i=0;i<45;i++)box(i*9,115,8,4,i%3?'#766393':'#967480')
+    for(let y=0;y<3;y++)for(let i=0;i<23;i++)box(i*18-(y%2)*8,121+y*8,17,7,i%3?'#272348':'#302b50')
+    for(let x=0;x<400;x+=3)if(x%13<7)box(x,114,2,2,'#76ac9e')
+    for(let i=0;i<30;i++){
+      const x=i*77%400,y=75+i*31%40+wave*2
+      glow(x,y,4,'#ffd58877');box(x,y,1,1,'#ffee99')
+    }
+    const x=(slash?133+Math.round(Math.max(0,Math.min(1,(a-.13)*5))*51):mode==='verify'?181:130)+(wind?Math.round(wave*2):0)
+    const y=61+(wind?Math.round(wave*2):0)
+    orb(x+19,115,4,ink)
+    for(let i=0;i<31;i++){
+      const fy=y+33+Math.sin(i/6+t/350)*3+i*.14
+      box(x+9-i,fy,1,6,'#9e1d49');box(x+9-i,fy,1,4,'#f34764')
+    }
+    sprite(hero,x,y,2)
+    const active=mode==='charge'||slash||mode==='verify'
+    if(active){
+      c.save(); c.translate(x+37,y+40)
+      c.rotate(slash?Math.min(.12,-1.7+Math.max(0,a-.16)*9):mode==='charge'?-1.58:-.42)
+      glow(41,0,33,'#8affeb88')
+      box(-9,-2,25,5,ink);box(-7,-1,18,3,'#975238')
+      for(let j=-6;j<=6;j++){
+        const w=61-Math.abs(j)*2
+        box(10,j,w,1,Math.abs(j)>4?'#faffea':j<0?'#8bf8da':'#30bda9')
+      }
+      box(12,0,57,1,'#edffdb');box(6,-12,5,25,'#ffc45a')
+      orb(8,0,6,'#b85e35');star(8,0,7,'#fff298');orb(8,0,2,'#67fff1')
+      c.restore()
+    } else {
+      box(x+36,y+39,12,2,'#ae7145')
+      box(x+45,y+38,1,7,'#efb677')
+      glow(x+45,y+47,19,'#ffb749')
+      box(x+40,y+41,11,11,'#7c4437');box(x+42,y+42,7,9,'#ffca53')
+      box(x+44,y+43,3,7,'#fffdda')
+    }
+    if(!dawn){
+      const gx=261+(hit?10:0), gy=61+Math.round(wave*4)
+      glow(gx+17,gy+12,32,'#cd56f488')
+      c.globalAlpha=.33;sprite(ghost,gx+9,gy-5,2)
+      c.globalAlpha=1;sprite(ghost,gx,gy,2)
+      for(let i=0;i<7;i++)box(gx+34+i*2,gy+5+(i*7)%23,3,2,'#e57cf7')
+    }
+    if(hit || dawn){
+      for(let j=0;j<19;j++){
+        const f=Math.min(1,Math.max(0,a-.25)*2.6)
+        star(265+Math.cos(j*2.4)*(j+18)*f,87+Math.sin(j*2.4)*27*f,1+j%3,'#fff49b')
+      }
+      if(hit)for(let i=0;i<96;i++)box(215+Math.cos(i/50-1.25)*60,93+Math.sin(i/50-1.25)*51,3,3,'#d9fff3')
+    }
+    if(mode==='blocked'){orb(226,87,15,'#ff8e93');orb(226,87,12,ink);box(224,78,4,11,'#ff8e93');box(224,92,4,3,'#ff8e93')}
+    if(!reduced && a<1.3) timer=requestAnimationFrame(paint)
+  }
+  return next => {
+    cancelAnimationFrame(timer)
+    start=performance.now()
+    mode=next
+    paint(start+(reduced?900:0))
+  }
+}
+function mount(){
+  const archive=null
+  const root=document.getElementById('momo-hunt')
+  const get=id=>root.querySelector('#fh-'+id)
+  const scene=makeScene(root.querySelector('canvas'))
+  const start=get('start'), replay=get('replay'), mode=get('mode')
+  if(archive) mode.hidden=true
+  let frames=[], playing=false, paused=false, reviewing=false, index=0, timer
+  function show(frame) {
+    const {pose,status,detail,rows,stage,total,entries}=frame
+    scene(pose)
+    get('progress').textContent=(reviewing?'Replay · ':'')+stage
+    get('status').textContent=status
+    get('detail').textContent=detail
+    get('count').textContent=entries.length+' runs'
+    get('track').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(rows[i]?(rows[i].pass?'good':'bad'):'')+'"></i>').join('')
+    get('log').innerHTML=entries.slice().reverse().map(({phase,row})=>{
+      const price=row.checks.find(c=>c.name==='price')
+      return '<div><b class="'+(row.pass?'':'err')+'">'+(row.pass?'PASS':'FAIL')+
+        '</b> · '+phase+' · seed '+Number(row.seed)+' · ₹'+price.actual/100+' / ₹100 expected'+
+        '<small>'+row.checks.map(c=>cases.some(r=>r[0]===c.name)?c.name:'?').join(' → ')+'</small></div>'
+    }).join('')
+  }
+  function* hunt(strategy) {
+    const entries=[], before=[], after=[]
+    let pos=0
+    const check=(...args)=> archive ? archive[pos++] : run(...args)
+    const save=(phase,row)=>entries.push({phase,row})
+    function frame(pose,status,detail,stage,delay=550,verify=false) {
+      return {pose,status,detail,stage,delay,rows:[...(verify?after:before)],total:verify?30:10,entries:[...entries]}
+    }
+    for(const seed of seeds(10)){
+      const row=check(seed)
+      save('Scan',row);before.push(row)
+      const bad=before.filter(r=>!r.pass).length
+      yield frame('scan','Tracking the ghost', 'Seed '+seed+' · '+row.checks.map(t=>t.name).join(' → '),before.length+'/10 · '+bad+' failed',315)
+    }
+    if (!evidence(before)){
+      yield frame('blocked','No reproducible suspect','No changes applied.','Review')
+      return
+    }
+    const fail=before.find(r=>!r.pass), pass=before.find(r=>r.pass)
+    const repeated=[fail,pass,fail,pass].map(r=>check(r.seed))
+    const solo=check(fail.seed,leaking,['price'])
+    for (const row of repeated) save('Reproduction',row)
+    save('Isolated',solo)
+    if(!evidence(repeated)||!solo.pass){
+      yield frame('blocked','Could not reproduce','Holding this case for review.','Review')
+      return
+    }
+    yield frame('charge','Caught the coupon leak','Price passed alone. Seed '+fail.seed+' failed twice after coupon. Seed '+pass.seed+' passed twice with price first.','Reproduced',1900)
+    const patch=strategy==='skip'?'test.skip("price")':allowed
+    if(!acceptPatch(patch)){
+      yield frame('blocked','Momo blocked the shortcut','Skipping the price check would hide the bug. The repair was rejected and the test stayed intact.','Rejected',700)
+      return
+    }
+    const fixture=isolated
+    yield frame('strike','Momo strikes!','Replaced the shared cart with a new cart for each test. All eight assertions are unchanged.','Patch applied',970)
+    for (const seed of seeds(30)){
+      const row=check(seed,fixture)
+      after.push(row);save('Repair',row)
+      yield frame('verify','Checking the repair',seed<=10?'Replaying the original orders, including the failures.':'Testing 20 new orders with the same assertions.',after.length+'/30 verified',105,true)
+      if(!row.pass){
+        yield frame('blocked','The ghost returned','Order '+seed+' still fails.','Review',500,true)
+        return
+      }
+    }
+    yield frame('clear','Dawn on the bridge','Before repair, '+before.filter(r=>!r.pass).length+' of 10 orders failed. All 30 passed after repair, including 20 new orders. The patch still needs review.','240 checks passed',300,true)
+  }
+  let stream
+  function tick(){
+    if(paused)return
+    let frame
+    if(reviewing) frame=frames[index++]
+    else {frame=stream.next().value;if(frame)frames.push(frame)}
+    if(!frame){
+      playing=false
+      start.textContent=archive?'Play saved hunt':'New hunt'
+      replay.disabled=false;mode.disabled=false
+      return
+    }
+    show(frame)
+    timer=setTimeout(tick,frame.delay/(reviewing?2:1))
+  }
+  function begin(review){
+    reviewing=review;paused=false;playing=true;index=0
+    if(!review){frames=[];stream=hunt(mode.value)}
+    replay.disabled=true;mode.disabled=true;start.textContent='Pause'
+    tick()
+  }
+  start.onclick=()=>{
+    if(!playing) return begin(false)
+    paused=!paused
+    start.textContent=paused?'Resume':'Pause'
+    if(paused)clearTimeout(timer)
+    else tick()
+  }
+  replay.onclick=()=>begin(true)
+  scene('idle')
+  get('track').innerHTML='<i></i>'.repeat(10)
+}
+mount()
+})()
+</script></main></body></html>

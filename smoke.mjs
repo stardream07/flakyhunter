@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import { seeds, order, run, isolated, leaking, classify, evidence, acceptPatch, allowed } from './src/hunt.mjs'
+const before = seeds(10).map(seed => run(seed))
+assert.deepEqual(before.filter(r => !r.pass).map(r => r.seed), [1,3,5,8])
+assert.ok(evidence(before))
+assert.equal(classify(before,'price'),'intermittent')
+assert.equal(classify(before,'coupon'),'stable')
+assert.equal(classify(before.slice(0,1),'price'),'consistent failure')
+assert.equal(classify([], 'price'),'incomplete')
+assert.ok(run(1,leaking,['price']).pass)
+assert.equal(new Set(seeds(30).map(n=>order(n).join())).size,30)
+assert.ok(seeds(30).every(seed => run(seed,isolated).pass))
+assert.ok(acceptPatch(allowed))
+for(const s of ['test.skip()',allowed+'; mutate()',null,'']) assert.ok(!acceptPatch(s))
+console.log('PASS: 4/10 failed before, 30/30 passed after. Guard rejected all four controls.')
