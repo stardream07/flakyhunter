@@ -1,74 +1,32 @@
 # Continue Flakehunter here
 
-**Checkpoint · 20 December 2026, IST** | [Night Shift event](https://www.wemakedevs.org/hackathons/nightshift) | Deadline 23 December 2026 at 11:59 pm IST. The planned submission buffer is 8 pm IST.
+**20 December 2026, IST** · [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) closes 23 December at 11:59 pm IST. Target submission by 8 pm IST.
 
-## Start here in a new account
+Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep this repository private until the owner approves a visibility change. Do not incur charges. All Actions workflows are manual only. Do not dispatch any unless free usage has been confirmed. No hosted shift was started. Never commit tokens, personal paths, private model transcripts or unreviewed run folders. Preserve Momo, the sword, the offline sample and the journal.
 
-> Continue stardream07/flakyhunter from this checkout. Read HANDOFF.md, README.md and docs/IMPLEMENTATION_PLAN.md. Preserve the working sample, Momo, the sword animation and journal. First get a verified Windows run with real Vitest, Omega and Tirion. Connect SonarQube Cloud and check the exact main-branch revision. Use Tirion as the primary development tool for the remaining build and document the tool split honestly. Record actual results and blockers here after each milestone. Keep this repository private until the owner authorizes a visibility change. Never commit credentials, personal paths, fake evidence or raw private logs.
+## Current evidence
 
-The original chat, account and private Pages are unnecessary for running the included code. A second account needs GitHub access to this private repository. The external concept PNG is described in [the storyboard](docs/STORYBOARD.md). The complete browser artwork is embedded in index.html.
+| Check | Actual result |
+| --- | --- |
+| Windows | [Job 156243953104 at f71bd79](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) passed. Node 22.24.0, Vitest 4.1.12, Omega 1.8.3, Tirion CLI 0.5.0.983. Ten regression tests passed. The hosted Windows worker ran the preset hunt and the candidate suite. |
+| Reproduction | Seeds 1, 3, 5 and 8 failed in the first ten. Replays and price-only control matched. All 240 candidate checks passed. |
+| Recovery | Hard kill after verify-5. Restart began at verify-6 with the proposal, candidate fixture and completed attempts unchanged. [Sanitized timestamps](docs/evidence/windows-recovery.json) cover two short preset runs only. |
+| Local access | Managed Windows shell and desktop failed before startup with CreateProcessWithLogonW error 3 even after a reconnect. Node bridge lacked a usable CODEX_CLI_PATH. The Windows host itself has not been inspected. |
+| Tirion development | [Linux lab](https://github.com/stardream07/flakyhunter/actions/runs/50634927941/job/156241899814) installed Tirion and loaded local Qwen. The development request timed out after 540 seconds with no code. npm failed before the model-backed hunt. The lock and parser fixes came later. No Tirion-authored implementation or successful model repair is claimed. |
+| SonarQube Cloud | [EU probe](https://github.com/stardream07/flakyhunter/actions/runs/50635136429/job/156242555872) returned 404 for the assumed default key. Owner indicated the project is unconnected. Main is unverified and candidate pending. |
+| Overnight | Planner checks in JavaScript found 930 different permutations across the sample, pilot and full plan. In-memory orchestration checks used test doubles only. No live rehearsal or six-hour run has been recorded. |
 
-## What exists
+## Next milestones
 
-- **index.html** runs offline. Start hunt, pause, resume, replay, choose the skip attempt and expand the journal. This is a self-contained JavaScript and Canvas implementation. It includes a copy of the cart logic. Keep it in sync with src/hunt.mjs until the browser build imports it directly.
-- **src/hunt.mjs, src/fixture.mjs and fixture/cart.test.ts** implement an intentionally leaky shared shopping cart and a fresh-cart alternative. Eight tests in reproducible orders distinguish an intermittent failure from a consistent failure and a stable control. Only the isolated fixture assignment is allowed. The control rejects a skipped test.
-- **smoke.mjs** uses Node assertions. **tests/hunt.test.ts** is the Vitest regression suite. The deliberately failing test file is outside normal CI.
-- **cli.mjs and src/worker.mjs** run 45 Vitest subprocesses. Ten scan orders, two replays each of one bad and one good seed, one price-only check, and 30 verification orders. A candidate lives in runs/ID/candidate. Completed keys persist as JSON via temporary file and rename. The report and journal are separate from the original checkout. Do not reuse an ID with changed inputs or mode. Use one worker per ID.
-- **omega.mjs** wraps those stages in an Omega tool workflow with persisted checkpoints. It is not yet a multi-agent production service. The optional --tirion switch asks the CLI for an allowlisted fixture line via stdin. A nonzero exit, interrupted request or unexpected output stops the run. No automatic merge.
-- **gate.mjs** checks a clean, published main checkout against the latest matching SonarQube Cloud analysis. It fails closed on a missing revision, HTTP error or failing gate. This is separate from the candidate, which is never marked Sonar-approved.
-- **setup-windows.ps1** bootstraps this checkout. The original general-purpose installer was adapted to this repo so it no longer needs to create another project folder.
+1. Open ordinary PowerShell on Windows and follow README. Re-run the locked setup, regression tests and recovery. The green job predates the local agent steps, offline guard and final lockfile. Check that real Omega loads both agent specs. Keep one worker per shift ID.
+2. Launch local Tirion with `.\night-windows.ps1 -Mode Develop`. Use it for substantive remaining work, starting with [the general Scout selector](docs/scout-task.txt). Record the work for the demo. Ensure the tests include consistent failures, unrelated failures, duplicate rows and ambiguous precedents. The existing detector is still cart-specific. Document actual tool ownership honestly. The event requires Tirion as the primary development tool.
+3. Run the live rehearsal before leaving the machine unattended. The overnight command automates this gate. Verify the agent decisions, fixture diff, real model output format and candidate regression suite. If an uncertain request exists, inspect local artifacts without repeating the call. A failed or resumed full shift cannot count as uninterrupted. Review the morning summary and redacted log before sharing.
+4. Connect the private project to SonarQube Cloud if available without charges. Use the real project key and region. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
+5. Confirm registration, capture a demo under three minutes showing development, agent handoff and recovery, prepare the feedback form, and obtain explicit approval before making the project public or submitting it. The plan includes the original demo timing.
 
-## Verification ledger
+## Development history
 
-| Check | Evidence | Limits |
-| --- | --- | --- |
-| Cart logic | In JavaScript, orders 1, 3, 5 and 8 of the first 10 failed. Each failure followed the coupon. Isolated price passed. Fresh carts passed all 30 distinct orders, 240 checks. | Local Node and Vitest execution still required. |
-| Interface | JavaScript with simulated DOM and canvas reached 45 journal entries, pause/resume and replay. Skip control stopped after 15 entries. | Visually inspect on a real browser. |
-| Recovery | In-memory test doubles interrupted attempt 23. A restart used 46 calls for 45 completed attempts and one simulated model call. | Not a real Omega process kill. |
-| Gate logic | Stubbed responses accepted matching OK and rejected ERROR, revision mismatch and HTTP 403. | Not a live SonarQube analysis. |
-| Windows access | Managed shell and desktop failed before launching programs with CreateProcessWithLogonW error 3. Node bridge also reported an unusable CODEX_CLI_PATH. | Windows itself and installed tool versions were not diagnosed. Retry from an ordinary PowerShell terminal or a fresh desktop session. |
-
-No real six-hour run, model call, paid API usage, sponsor login, or verified remote gate has been recorded. The initial scaffold was built in ChatGPT Codex. Keep this fact in the README. The rules require Tirion as the main development tool. Record Tirion doing substantive implementation, not just executing a prompt at runtime.
-
-## Next session checklist
-
-1. **Get the sample running locally.** Follow README. If PowerShell scripts are blocked, install Node 22.18+ and Git and [Tirion CLI](https://www.tirioncode.com/docs/platforms/) using the official installers. Open a new terminal in this checkout. Run the commands below one at a time. Stop at the first failure. Verify the installed npm API against Omega cookbook recipes 39, 41 and 52. Commit the generated package-lock.json after a successful installation.
-
-```powershell
-node -v
-git --version
-node smoke.mjs
-npm.cmd install
-npm.cmd test
-tirion.exe --version
-.\node_modules\.bin\omega.cmd --version
-npm.cmd run omega -- first
-Invoke-Item .\runs\first\journal.html
-```
-
-2. **Sign in locally.** Launch tirion.exe, select a provider and run tirion.exe doctor. Configure Omega with .\node_modules\.bin\omega.cmd setup. Do not paste credentials into a chat. Run the model-backed command below only with a configured provider. It may incur charges. Confirm the diff changes only the factory, all tests remain present, and the new report names Tirion.
-
-```powershell
-npm.cmd run omega -- live1 --tirion
-```
-
-3. **Connect SonarQube Cloud.** [Sign in with GitHub](https://sonarcloud.io/), import the personal account, grant access only to this project and analyze flakyhunter. Prefer automatic analysis if offered. A private repo may need a different plan. Ask the owner before changing visibility. Run the command below with the real project key. Keep tokens out of commits and logs. See [the GitHub setup guide](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github).
-
-```powershell
-npm.cmd run gate -- YOUR_PROJECT_KEY
-```
-
-4. **Use Tirion to develop the two Omega agents.** Scout must collect actual Vitest order and failure evidence. Smith must act only on reproducible evidence, delegate the edit to Tirion and abstain on uncertainty. Replace the fixed sample oracle for broader hunts. Ensure the complete candidate suite runs and a gate result is bound to its actual revision. Keep manual review. Add tests for interrupted CLI edits, changed inputs, stale gates, timeouts, fail-on-ask and empty results.
-5. **Prove crash recovery separately.** Stop mid-verification, restart with the identical run ID, compare attempt timestamps, and show that the existing patch was reused. Record this for the video.
-6. **Build and run the unattended schedule.** Current commands run one short batch. Add real scheduled work with fresh orders, stable seeds and bounded model calls. Target the nights of Dec 21 and 22, 10 pm–5 am IST. Keep a timestamped log of at least six consecutive hours without human input. No simulated time, duplicated results or idle padding. Keep only sanitized evidence under docs/evidence after review.
-7. **Finish submission.** Check registration, public repo requirement, passing main quality gate, project URL, six-hour log, demo of at most three minutes including Tirion development and crash recovery, and sponsor feedback. Use the plan for demo timing and optional morning report prize.
-
-## Known integration risks
-
-The npm dependencies are not locked yet. The adapter uses Omega tool stages without a model provider and needs validation against the installed version. JSON reporter order, Tirion output, Cloud API response shape and PowerShell installer behavior all require real checks. A failed CLI request with a requested.json marker must be reconciled manually before repeating. Do not use an untrusted repository. Keep the demo fixture and all candidate copies isolated. The UI currently supports recorded local replays and in-browser runs, not real-time remote updates.
-
-
-## Windows verification follow-up
+The initial scaffold and follow-up integrations were authored with ChatGPT Codex. The original browser checks used a simulated DOM. They reached 45 journal entries and the skip guard stopped after 15. Visual browser inspection remains open. The old in-memory crash experiment has since been superseded by the recorded Windows kill test.
 
 The managed Windows launch error reproduced on shell and desktop. The Node bridge also failed to start. A headless Windows Actions job runs setup with a named run ID and checks the preset Omega report and checkpoint. A green job only validates installation and the preset workflow. Check Actions before claiming a result. No credentials are required for this job.
 
@@ -93,3 +51,5 @@ Added local-only Windows night runner. Rehearse uses two fast preset batches. Li
 The reporter, preset candidate suite and recovery passed on Windows at f71bd79 (job 156243953104). The separate Tirion lab loaded Qwen but timed out after 540s without code. Its follow-up npm install failed before model repair. Corrected the result-json parser to check outcome.status and added local Omega Scout and Smith agent steps. These new steps are unverified on a real model. They run only for live shifts or explicit --team. No Tirion-authored code is claimed.
 
 Overnight mode chains a fresh live rehearsal into a local full run only when the rehearsal succeeds. Its 60 order permutations are disjoint from the demo and full shift. All model-backed worker entry points require Tirion offline mode. Verified 930 distinct order permutations and matching baseline evidence in JavaScript; this is a planner check, not a timed run.
+
+Recorded the Windows test and recovery timestamps in docs/evidence and updated the setup and submission checklist. The latest code still needs a Windows run after the final changes.

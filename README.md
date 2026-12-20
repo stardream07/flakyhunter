@@ -1,12 +1,12 @@
 # Flakehunter ⚔️
 
-**Momo hunts flaky tests while you sleep.** This first case follows a coupon that leaks from one test into the next. The repository is named `flakyhunter`. The product name is Flakehunter.
+Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript demo, a coupon survives into the next test, so a ₹100 cart sometimes costs ₹80. The worker reproduces both outcomes, tries one fixture change in a private copy and reruns the suite. A human decides what to do with the diff.
 
-**Continuing this project?** Read [HANDOFF.md](HANDOFF.md) for current status, known blockers, and a prompt for the next session. See the [original plan](docs/IMPLEMENTATION_PLAN.md) and [storyboard](docs/STORYBOARD.md).
+**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The newer agent steps, live repair and overnight runner still need an end-to-end local run. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
 
-## Run on Windows
+## Windows setup
 
-Clone this repository and open a normal PowerShell window. Sign in to GitHub if prompted. If Git is missing, install Git for Windows first or download the repository ZIP and extract it. From an extracted copy, start at the setup script inside the project folder.
+Use a private Git clone for shifts. Install [Git for Windows](https://git-scm.com/download/win) first if necessary. In ordinary PowerShell, run the following from a directory where you keep projects.
 
 ```powershell
 git clone https://github.com/stardream07/flakyhunter.git
@@ -14,36 +14,61 @@ Set-Location flakyhunter
 .\setup-windows.ps1
 ```
 
-Review the installer first. It tries WinGet for missing Node and Git, uses npm for local packages, and checks the official Tirion PowerShell installer against a pinned Git blob before installing the CLI for the current user. It then runs the tests and starts an Omega hunt with a preset repair. A successful setup opens the journal. The script does not sign in, publish, spend model credits, or change execution policies. If scripts are disabled, use the manual steps in [HANDOFF.md](HANDOFF.md).
+For an existing clone, start in its root with a clean working tree and run `git pull --ff-only` before setup. Review the script first. It tries WinGet for missing prerequisites, requires Node 22.18+, checks the Tirion installer against a pinned Git blob, installs locked npm dependencies, runs tests and opens a journal. Use `-NoOpen` to keep the browser closed. Setup needs no model. It does not change execution policy. If script execution is blocked, install [Node LTS](https://nodejs.org/), [Tirion CLI](https://www.tirioncode.com/docs/platforms/) and Git yourself, then use the individual commands below.
 
-A starter for the Night Shift hackathon. Momo chases an order-dependent price failure in a deliberately defective cart fixture. This version targets the included sample only.
+```powershell
+node smoke.mjs
+npm.cmd ci --legacy-peer-deps
+npm.cmd test
+tirion.exe --version
+.\node_modules\.bin\omega.cmd --version
+npm.cmd run omega -- first
+Invoke-Item .\runs\first\journal.html
+npm.cmd run recovery
+```
 
-## Start offline
+The legacy peer option avoids an npm 10.9.9 resolver exception. The recovery command kills only the isolated child it launches. Its second process must reuse the proposal, fixture bytes and first five result files. Keep one process per ID. Reuse a batch ID only with the same flags and unchanged inputs. Never repeat an uncertain Tirion request. Inspect `requested.json`, `proposal.json` and `declined.json` locally first.
 
-Use Node.js 22.18 or newer. From this folder run **node smoke.mjs** for dependency-free checks. Open **index.html** directly for the interactive browser edition. It uses a bundled copy of the core and a preset repair. The browser never launches tools. Use the second strategy to watch the skip guard reject an unsafe shortcut.
+## Local night shift
 
-## Vitest on the local machine
+Install and start [Ollama for Windows](https://ollama.com/download/windows). Keep the computer plugged in and awake with the terminal open. The live modes download the local Qwen 2.5 Coder 3B model if missing, about 1.9 GB in our test. The scripts use Tirion offline mode and loopback Ollama, without an API key. No GitHub Actions job runs on push.
 
-Run npm install, review and retain the generated package-lock.json, then run npm test. The normal tests verify the detector without running an intentionally failing suite in CI. npm run dev serves the lab locally.
+| Command in PowerShell | What it does |
+| --- | --- |
+| `.\night-windows.ps1 -Mode Rehearse` | Two fast preset batches to exercise the scheduler |
+| `.\night-windows.ps1 -Mode Develop` | Opens local Tirion for development. Start with [the Scout task](docs/scout-task.txt) and review the proposed code |
+| `.\night-windows.ps1 -Mode LiveRehearsal` | Two live batches using local agents and a bounded Tirion proposal |
+| `.\night-windows.ps1 -Mode Overnight` | Runs a live rehearsal, then launches a fresh full shift only on success |
+| `.\night-windows.ps1 -Mode Full -RunId night1` | Starts the full schedule directly. With an interrupted ID it resumes for recovery only |
 
-Run **npm run hunt -- example1** for 45 fresh Vitest processes. The ten scan orders produce four failures. The worker replays one failing and one passing seed twice each, checks price alone, copies only the sample to runs/example1/candidate, switches fixture factories there, then tries thirty orders. Each Vitest exit code, recorded test name, status and order must agree with the model. Monetary figures are computed by the cart code. Inspect the full Vitest JSON for actual failures. The baseline stays untouched.
+If PowerShell scripts are blocked and the prerequisites and model are already installed, the equivalent individual commands for live execution are below. Start with a clean clone. Use a fresh pilot ID each time.
 
-Open runs/example1/journal.html for a replay of that specific completed run. Inspect report.json for the handoff. To test recovery, interrupt during verification, then rerun with the same command and ID. Compare timestamps for completed keys. Use one process per run ID. New inputs or different modes need a new ID. Do not publish raw runs or private paths.
+```powershell
+$env:TIRION_OFFLINE = '1'
+$env:TIRION_SETTINGS_PATH = (Resolve-Path .\tools\local.toml).Path
+$env:OLLAMA_HOST = '127.0.0.1:11434'
+ollama.exe pull qwen2.5-coder:3b
+tirion.exe doctor --only network
+node shift.mjs pilot1 --rehearse --tirion
+if ($LASTEXITCODE -eq 0) { node shift.mjs night1 --tirion }
+```
 
-## Sponsor integration to validate locally
+A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plus the last batch. Each batch runs ten scan orders, two bad and two good replays, a price-only control, thirty candidate orders and the candidate regression suite. The planner allocates different permutations across all 28 batches. Replays deliberately repeat observed orders. No heartbeat counts as work.
 
-Try npm run omega -- omega1 for the Omega workflow adapter. It uses tool stages with disk checkpoints based on cookbook 39. Its default repair is deterministic. After configuring the Tirion CLI and a model, npm run omega -- omega2 --tirion requests one exact replacement line using the included sample as context. Model calls may cost money. The allowlist accepts only the isolated fixture selection. No model-generated program runs. A blocked or interrupted request needs manual review. Use no secrets in the sample.
+1. Scout sees the observed Vitest order, price and outcome in an Omega agent step. Smith reviews that diagnosis against the replays. Both use the local model. Independent code requires the known coupon dependency and exact numeric assertion.
+2. The first accepted batch asks Tirion for one export line. Only `export const fixture = isolated` can pass. Later batches reuse that verified proposal after fresh agent reviews. The original fixture, assertions and tests stay intact. The worker stops on abstention, timeout or a mismatch.
+3. Open `runs/<shift>/handover/morning.json` and review `shift.jsonl`. Each batch also has a separate `runs/<shift>-b00/journal.html` and `report.json`, with indices through 27. A restart, short run, large gap or rehearsal cannot qualify as uninterrupted. Inspect for human intervention separately. Keep raw runs private.
 
-## Scope and provenance
+## SonarQube Cloud
 
-This scaffold was generated with ChatGPT Codex. Use Tirion for the main project development, record actual use, and disclose all tools. The Omega adapter, Tirion invocation and Vitest subprocess integration require local validation. The main-branch quality gate reader requires a linked SonarQube Cloud project. No verified candidate gate, independent model-driven agent team, arbitrary-repository support, automatic merges or six-hour run are claimed. Keep any sample logs separate from qualifying evidence.
+[Connect GitHub](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github), grant access only to this repository and select automatic analysis if available. Check that private analysis fits the available plan before proceeding. Keep the repository private until the owner explicitly approves publication.
 
-[Event](https://www.wemakedevs.org/hackathons/nightshift) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion automation](https://www.tirioncode.com/docs/automation/)
+Use a clean, published main checkout. Set `SONAR_REGION` to `us` for a US project, otherwise the default is EU. Supply `SONAR_TOKEN` privately in your environment if required. Run `npm.cmd run gate -- YOUR_PROJECT_KEY`. The verifier checks the remote SHA and latest analysis twice, then records the status in `runs/main-gate-<sha>.json`. Only OK passes. The local candidate has no published revision and stays pending. No merge is automatic.
 
-## Windows quick start
+## Browser demo and provenance
 
-The Windows setup initializes local Git, installs the project dependencies and Tirion CLI, and tries a real Vitest hunt under Omega using a preset repair. It never publishes files. Run **tirion** from the project to sign in and use it for primary development. Use **.\\node_modules\\.bin\\omega.cmd setup** to choose a model for Omega. The checkpoint workflow itself only needs a model for Tirion when --tirion is enabled. Use npm.cmd on Windows if npm.ps1 is unavailable.
+Open `index.html` directly for Momo, the sword animation, pause, resume, replay and the rejected skip demonstration. The browser uses a bundled cart implementation. It launches no tools. Use `npm.cmd run dev` for the local Vite server.
 
-For a model-backed repair run **npm.cmd run omega -- live1 --tirion**. Use the same ID to resume a safe interruption. Inspect runs/live1 before retrying an uncertain model request. This starter performs one fixture edit in a scratch copy, never merges it, and keeps the candidate gate pending.
+ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully and attempted a development prompt against Ollama. That attempt timed out without code. A successful model repair and primary development with Tirion remain unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
 
-After linking this GitHub repository in SonarQube Cloud, set main as the primary branch, enable automatic analysis and run **npm.cmd run gate -- YOUR_SONAR_PROJECT_KEY** in a clean published clone. Select the US endpoint only for a US organization via SONAR_REGION=us. Authentication, if required, uses SONAR_TOKEN from your environment. Never commit credentials. A missing or mismatched SHA never passes. The gate only covers the published main commit, not the local candidate.
+[Hackathon](https://www.wemakedevs.org/hackathons/nightshift) · [Original plan](docs/IMPLEMENTATION_PLAN.md) · [Storyboard](docs/STORYBOARD.md) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion offline mode](https://www.tirioncode.com/docs/local-models/)

@@ -71,7 +71,7 @@ Set-Location -LiteralPath $PSScriptRoot
   $journal = Join-Path $folder "runs\$RunId\journal.html"
   if (-not (Test-Path -LiteralPath $journal)) { throw 'No journal was created.' }
   Write-Host "First journal: $journal" -ForegroundColor Green
-  Write-Host 'Next: tirion.exe, then .\node_modules\.bin\omega.cmd setup, then npm.cmd run omega -- live1 --tirion'
+  Write-Host 'Next run .\night-windows.ps1 -Mode Rehearse. For offline live work, install and start Ollama first.'
   Write-Host 'SonarQube Cloud pending. Connect the GitHub project and run npm.cmd run gate -- YOUR_PROJECT_KEY.'
   if (-not $NoOpen) { Invoke-Item -LiteralPath $journal }
 }
