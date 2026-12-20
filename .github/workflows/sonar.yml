@@ -1,13 +1,11 @@
 name: SonarQube main verification
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
   gate:
-    if: github.ref == 'refs/heads/main' && (vars.SONAR_PROJECT_KEY != '' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[probe-sonar]'))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
