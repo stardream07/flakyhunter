@@ -106,7 +106,10 @@ checkpoint()
 for (let index = state.batches.length; !finished(); index++) {
   const due = Math.max(Date.parse(state.started) + index * cadence,
     index ? Date.parse(state.batches.at(-1).started) + cadence : 0)
-  if (!rehearsal && due > Date.now()) await wait(due - Date.now())
+  if (!rehearsal && due > Date.now()) {
+    console.log('Next batch',id(index),'at',new Date(due).toLocaleString(),'(local time). Waiting on schedule.')
+    await wait(Math.max(0,due - Date.now()))
+  }
   clean()
   const args = ['omega.mjs',id(index),'--batch='+index]
   if (rehearsal) args.push('--pilot')
@@ -129,7 +132,9 @@ for (let index = state.batches.length; !finished(); index++) {
   state.batches.push(collect(index,state.active.started,originId))
   delete state.active
   checkpoint()
-  console.log(stamp(),'Recorded',id(index),state.batches.at(-1).outcome)
+  const progress = totals(state.batches)
+  console.log(stamp(),'Recorded',id(index),state.batches.at(-1).outcome,
+    '|',progress.verified,'verified,',progress.deferred,'deferred,',progress.checks,'candidate checks')
 }
 if (finished()) {
   const stats = timing(state.batches)
@@ -142,6 +147,7 @@ if (finished()) {
   }
   save(join(dir,'morning.json'),JSON.stringify(summary,null,2)+'\n')
   console.log(summary)
+  console.log('Saved local summary to',join(dir,'morning.json'))
   if (pilot && !summary.pilotPassed) {
     console.error('Live pilot incomplete. Need one verified Tirion repair and a verified reuse without interruption.')
     process.exitCode=1

@@ -96,3 +96,7 @@ The owner's screenshot for night-20261220-211024-b01 showed ten scans, five repl
 A valid non-approval now ends that batch as deferred. The worker prohibits candidate artifacts and the scheduler retains the 15 baseline attempts in the ledger. The first approved batch becomes the only Tirion origin. A pilot may use two additional distinct samples to verify reuse. Do not count deferrals as successful verifications. A live pilot needs both an original repair and reuse, and the overnight gate requires an uninterrupted pilot. Start a new ID after updating.
 
 JavaScript simulations with fake files, test processes, model responses and time covered first and second batch deferrals, an all-deferred pilot, conflicting request evidence, an invalid reply, CLI failure, a preset pilot and a 28-slot schedule with four holds. The latter counted 24 verified batches and 5,760 checks. These are simulations only. The managed Windows shell still cannot start. Use the owner's PowerShell for the actual run. SonarQube is still pending.
+
+## Keeping a Windows shift awake
+
+Full and Overnight request temporary idle sleep protection on the PowerShell thread and restore its previous request in finally. There is no power plan edit. Leave the computer plugged in and the lid open. A warning means the user must keep Windows awake. The runner prints the next local start time, verified and deferred counts and the summary location. The sleep request needs verification on Windows.

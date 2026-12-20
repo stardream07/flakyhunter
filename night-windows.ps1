@@ -18,8 +18,37 @@ function Stop-HuntShift([string]$Id) {
       throw "Stopped at $batch. Review the summary above before retrying."
     }
   }
+  $summaryPath = Join-Path $PSScriptRoot "runs\$Id\handover\morning.json"
+  if (Test-Path -LiteralPath $summaryPath) {
+    $summary = Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json
+    if ($summary.pilotPassed -eq $false) {
+      throw "Pilot $Id ended with $($summary.verified) verified and $($summary.deferred) deferred. No full run started. Review $summaryPath"
+    }
+  }
   throw "Shift $Id stopped. Check the first error above."
 }
+# Ask Windows to stay awake on this PowerShell thread only. Leave display idle and power plan alone.
+function Start-HuntSleepGuard {
+  if (-not ('Flakehunter.SleepGuard' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace Flakehunter {
+  public static class SleepGuard {
+    const uint Continuous = 0x80000000;
+    const uint SystemRequired = 0x00000001;
+    [DllImport("kernel32.dll")]
+    static extern uint SetThreadExecutionState(uint flags);
+    public static uint Start() { return SetThreadExecutionState(Continuous | SystemRequired); }
+    public static bool Restore(uint previous) {
+      return SetThreadExecutionState(Continuous | previous) != 0;
+    }
+  }
+}
+'@
+  }
+  return [Flakehunter.SleepGuard]::Start()
+}
+$previousSleepState = 0
 $originalPath = $env:Path
 $originalOffline = $env:TIRION_OFFLINE
 $originalTelemetry = $env:TIRION_DISABLE_TELEMETRY
@@ -62,6 +91,15 @@ try {
     }
     $flags += '--tirion'
   }
+  if ($Mode -in @('Full','Overnight')) {
+    try { $previousSleepState = Start-HuntSleepGuard }
+    catch { $previousSleepState = 0 }
+    if ($previousSleepState) {
+      Write-Host 'Requested protection from idle sleep. The display can turn off. Keep the lid open and charger plugged in.'
+    } else {
+      Write-Warning 'Idle sleep protection unavailable. Keep Windows awake while plugged in for the full shift.'
+    }
+  }
   if ($Mode -eq 'Overnight') {
     $pilot = 'pilot-' + [guid]::NewGuid().ToString('N').Substring(0,16)
     Write-Host "Testing repair and reuse in $pilot (up to four batches). Full starts only after both verify."
@@ -78,4 +116,7 @@ try {
   $env:TIRION_DISABLE_TELEMETRY = $originalTelemetry
   $env:TIRION_SETTINGS_PATH = $originalSettings
   $env:OLLAMA_HOST = $originalHost
+  if ($previousSleepState -and -not [Flakehunter.SleepGuard]::Restore($previousSleepState)) {
+    Write-Warning 'Could not restore the sleep request. Close this PowerShell window to release it.'
+  }
 }
