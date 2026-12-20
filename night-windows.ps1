@@ -8,6 +8,18 @@ Set-Location -LiteralPath $PSScriptRoot
 if (!(Test-Path -LiteralPath 'node_modules\.bin\omega.cmd')) { throw 'Run .\setup-windows.ps1 first.' }
 $dirty = & git.exe status --porcelain
 if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Start from a clean Git checkout.' }
+function Stop-HuntShift([string]$Id) {
+  $statePath = Join-Path $PSScriptRoot "runs\$Id\handover\state.json"
+  if (Test-Path -LiteralPath $statePath) {
+    $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+    if ($null -ne $state.active.index) {
+      $batch = '{0}-b{1:D2}' -f $Id, [int]$state.active.index
+      & node.exe tools/inspect.mjs $batch
+      throw "Stopped at $batch. Review the summary above before retrying."
+    }
+  }
+  throw "Shift $Id stopped. Check the first error above."
+}
 $originalPath = $env:Path
 $originalOffline = $env:TIRION_OFFLINE
 $originalTelemetry = $env:TIRION_DISABLE_TELEMETRY
@@ -54,11 +66,11 @@ try {
     $pilot = 'pilot-' + [guid]::NewGuid().ToString('N').Substring(0,16)
     Write-Host "Testing two live batches in $pilot. Full starts only on success."
     & node.exe shift.mjs $pilot --rehearse --tirion
-    if ($LASTEXITCODE -ne 0) { throw "Live rehearsal failed. Inspect runs\$pilot and its batches. Full shift not started." }
+    if ($LASTEXITCODE -ne 0) { Stop-HuntShift $pilot }
   }
   Write-Host "Starting $Mode for $RunId. Keep this terminal open and Windows awake."
   & node.exe shift.mjs $RunId @flags
-  if ($LASTEXITCODE -ne 0) { throw "Shift stopped. Inspect runs\$RunId\handover and the latest batch before retrying." }
+  if ($LASTEXITCODE -ne 0) { Stop-HuntShift $RunId }
   Get-Content -LiteralPath "runs\$RunId\handover\morning.json"
 } finally {
   $env:Path = $originalPath

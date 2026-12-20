@@ -1,4 +1,5 @@
 // Omega cookbook 39. Tool-only for the preset demonstration, model steps for offline shifts.
+import { describe } from './src/diagnostic.mjs'
 import { join } from 'node:path'
 import { AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime, ProviderRegistry, ToolRegistry,
   defineWorkflow, inputStep, toolStep, outputStep, tool } from '@future-agi/omega-core'
@@ -51,6 +52,10 @@ if (!read('report')) {
   const result = checkpoint
     ? await runner.resume(workflow,{input:checkpoint.state.input},{checkpoint})
     : await runner.run(workflow,{input:{hunt:key}})
-  if (!read('report')) throw Error('Workflow stopped before report. Inspect decision and declined records. '+result.status)
+  if (!read('report')) {
+    const summary = describe(read,result)
+    write('failure',summary)
+    throw Error('Workflow stopped. '+JSON.stringify(summary))
+  }
 }
 finish()

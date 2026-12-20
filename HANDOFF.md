@@ -66,3 +66,7 @@ The local recovery report ran from 15:01:00.611 to 15:01:38.100 UTC on 20 Decemb
 ## Windows live rehearsal preflight · 20 December
 
 The owner's screenshot shows that Tirion reported offline mode and a successful local Ollama connection. A telemetry sender error caused the launcher to stop before the first batch. No repair was requested by that invocation. The launcher now checks the local CLI, settings file and Ollama model list directly, rechecks after a download, and explicitly disables Tirion telemetry for the session. The worker still rejects nonzero CLI exits. The updated launcher needs a local LiveRehearsal run.
+
+## Live rehearsal diagnostics
+
+The owner's next local run reached Omega and stopped inside the first batch. The outer shift error omitted the underlying failure. Use `node tools/inspect.mjs BATCH_ID` from the project root to read an existing batch without launching Omega, Tirion, Ollama or tests. The inspector reports the recorded stage, categorized failure, counts, decisions and request markers only. A requested repair with no proposal or decline needs manual reconciliation before another call. No completed live rehearsal is claimed.

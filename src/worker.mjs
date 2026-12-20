@@ -31,7 +31,7 @@ export function write(name,obj) {
   renameSync(path(name)+'.tmp',path(name))
 }
 const fixture = 'src/fixture.mjs'
-const copied = ['src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+const copied = ['src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
