@@ -30,6 +30,6 @@ export function tirionLine(proc) {
   let result
   try { result = JSON.parse(proc.stdout) } catch { throw Error('Invalid Tirion response') }
   if (typeof result?.final_text !== 'string' || !result.final_text.trim() ||
-      !['success','completed'].includes(result.outcome)) throw Error('Incomplete Tirion result')
+      result.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
   return result.final_text.trim()
 }

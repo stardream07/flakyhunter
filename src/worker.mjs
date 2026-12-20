@@ -11,6 +11,8 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 export const key = process.argv[2] || 'first'
 if (!/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(key)) throw Error('Choose a simple run ID')
 const live = process.argv.includes('--tirion')
+export const team = process.argv.includes('--team')
+if (team && process.env.TIRION_OFFLINE !== '1') throw Error('Team mode requires a local model')
 const batchArg = process.argv.slice(3).find(arg => arg.startsWith('--batch='))
 const batch = batchArg ? Number(batchArg.slice(8)) : null
 const sample = batch === null ? seeds(30) : planOrders()[batch]
@@ -27,14 +29,14 @@ export function write(name,obj) {
   renameSync(path(name)+'.tmp',path(name))
 }
 const fixture = 'src/fixture.mjs'
-const copied = ['src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+const copied = ['src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
-const sources = ['index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
+const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
 const source = f => readFileSync(join(root,f),'utf8')
-const version = createHash('sha256').update(JSON.stringify([process.version,live,batch,reuse,process.argv[1],...sources.map(source)])).digest('hex')
+const version = createHash('sha256').update(JSON.stringify([process.version,team,live,batch,reuse,process.argv[1],...sources.map(source)])).digest('hex')
 if (read('session') && read('session').version !== version) throw Error('Inputs changed. Start another run ID.')
-if (!read('session')) write('session',{key,version,live,batch,reuse,started:new Date().toISOString()})
+if (!read('session')) write('session',{key,version,team,live,batch,reuse,started:new Date().toISOString()})
 export const stages = ['scout','reproduce','smith','verify','report']
 const validSource = source(fixture).replace(original,allowed)
 if (!source(fixture).includes(original)) throw Error('Unexpected baseline fixture')
@@ -87,12 +89,15 @@ function requestPatch() {
   log('requested',{mode:'tirion'})
   const prompt = [
     'Return only a replacement final line for src/fixture.mjs. Do not run tools or edit files.',
-    source(fixture),source('src/hunt.mjs'),
+    source(fixture),
+    'leaking shares a single cart. isolated constructs a new one for every test.',
     'The coupon leaks into the price test. The only available factories are leaking and isolated.',
-    'Reproduction evidence:', JSON.stringify(read('reproduce'))
+    'Reproduction evidence:', JSON.stringify(read('reproduce').rows.map(row=>({
+      order:row.checks.map(c=>c.name),price:row.checks.find(c=>c.name==='price').actual
+    })))
   ].join('\n')
-  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',['--mode','ask','--timeout','360','--prompt','Return exactly the corrected JavaScript export line. No Markdown or explanation.','--format','result-json','--prompt-permission-mode','fail-on-ask'],
-    {cwd:scratch,input:prompt,encoding:'utf8',timeout:375000})
+  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',['--mode','ask','--timeout','600','--prompt','Return exactly the corrected JavaScript export line. No Markdown or explanation.','--format','result-json','--prompt-permission-mode','fail-on-ask'],
+    {cwd:scratch,input:prompt,encoding:'utf8',timeout:615000})
   try { return tirionLine(proc) }
   catch (error) {
     log('declined',{reason:error.message,status:proc.status})
@@ -122,11 +127,15 @@ export async function perform(stage) {
         !evidence(rows) || !solo.pass) throw Error('Not reproducible')
     log(stage,{rows,solo})
   } else if (stage === 'smith') {
+    if (team && read('decision')?.accepted !== true) throw Error('Missing agent approval')
     mkdirSync(scratch,{recursive:true})
     let patch = read('proposal')?.patch
     if (!patch) {
       const candidate = requestPatch()
-      if (!acceptPatch(candidate)) throw Error('Rejected proposal. Review required.')
+      if (!acceptPatch(candidate)) {
+        log('declined',{reason:'Proposal outside allowed fixture line'})
+        throw Error('Rejected proposal. Review required.')
+      }
       patch = candidate.trim()
       log('proposal',{patch})
     }

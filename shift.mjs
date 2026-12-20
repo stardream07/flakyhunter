@@ -57,12 +57,14 @@ function collect(index,started) {
     }
   }
   const verified = attempts.slice(-30)
+  const decision = live ? load('decision') : null
+  if (live && !decision.accepted) throw Error('Missing crew decision')
   const origin = live ? (index ? 'Tirion reuse' : 'Tirion') : 'preset'
   if (report.change.mode !== origin || report.after.suite !== 'passed' || report.after.checks !== 240 ||
       !load('omega').state || verified.some(t=>t.exitCode!==0) ||
       verified.map(t=>t.seed).sort((a,b)=>a-b).join() !== [...plan[index]].sort((a,b)=>a-b).join())
     throw Error('Incomplete or inconsistent Omega evidence')
-  return {index,started,ended:stamp(),id:id(index),before:report.before,change:report.change,
+  return {index,started,ended:stamp(),id:id(index),decision,before:report.before,change:report.change,
     after:report.after,qualityGate:'pending',attempts}
 }
 
@@ -78,14 +80,14 @@ for (let index = state.batches.length; index < limit; index++) {
   if (!rehearsal && due > Date.now()) await wait(due - Date.now())
   clean()
   const args = ['omega.mjs',id(index),'--batch='+index]
-  if (live) args.push(index ? '--reuse='+id(0) : '--tirion')
+  if (live) args.push('--team',index ? '--reuse='+id(0) : '--tirion')
   if (!state.active) {
     if (existsSync(join('runs',id(index)))) throw Error('Existing batch without an active checkpoint')
     state.active = {index,started:stamp()}
     checkpoint()
   }
   if (state.active.index !== index) throw Error('Unexpected active checkpoint')
-  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:840000})
+  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:1100000})
   if (job.status !== 0) {
     state.interrupted = stamp()
     checkpoint()

@@ -12,10 +12,10 @@ test('read actual assertions, reject skips, setup errors and contradictory exits
   expect(() => observe({},[],1)).toThrow()
 })
 test('abstain on permission failure, timeout or empty model output', () => {
-  const response = (outcome:string, final_text:string) => JSON.stringify({outcome,final_text})
-  const stdout = response('success','patch')
+  const response = (outcome:string, final_text:string) => JSON.stringify({outcome:{status:outcome},final_text})
+  const stdout = response('completed','patch')
   expect(tirionLine({status:0,stdout})).toBe('patch')
   for (const proc of [{status:1,stdout},{status:143,stdout},{error:{code:'ETIMEDOUT'}},
-    {status:0,stdout:response('permission_fail','patch')},{status:0,stdout:response('success','')},
+    {status:0,stdout:response('permission_fail','patch')},{status:0,stdout:response('completed','')},
     {status:0,stdout:'{}'},{status:0,stdout:'invalid'}]) expect(() => tirionLine(proc)).toThrow()
 })

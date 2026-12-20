@@ -1,31 +1,49 @@
-// Based on Future AGI Omega cookbook 39, using the public npm scope.
+// Omega cookbook 39. Tool-only for the preset demonstration, model steps for offline shifts.
 import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry,
   defineWorkflow, inputStep, toolStep, outputStep, tool } from '@future-agi/omega-core'
-import { stages, perform, finish, read, write, key } from './src/worker.mjs'
+import { stages, perform, finish, read, write, key, team } from './src/worker.mjs'
+import { createCrew, approved, facts } from './src/crew.mjs'
 
 const registry = new ToolRegistry()
+const providers = new ProviderRegistry()
+const crew = team ? createCrew(providers) : {agents:[],steps:[]}
+const steps = [inputStep()]
 for (const stage of stages) {
+  const review = team && stage === 'smith'
+  if (review) steps.push(...crew.steps)
+  const inputSchema = {hunt:'string'}
+  const args = {hunt:'{{input.hunt}}'}
+  if (review) {
+    Object.assign(inputSchema,{diagnosis:'string',recommendation:'string'})
+    Object.assign(args,{diagnosis:'{{nodes.diagnose.content}}',recommendation:'{{nodes.review.content}}'})
+  }
   registry.register(tool({
-    name: stage, description: 'Run Flakehunter stage ' + stage,
-    inputSchema: { hunt: 'string' },
-    execute: async () => { await perform(stage); return { stage, done: true } }
+    name:stage,description:'Run Flakehunter stage '+stage,inputSchema,
+    execute:async input => {
+      if (review && !read('decision')) {
+        const accepted = approved(input)
+        write('decision',{at:new Date().toISOString(),accepted,
+          scout:accepted?'coupon-before-price':'review required',smith:accepted?'fresh-cart':'abstain'})
+      }
+      if (review && !read('decision')?.accepted) throw Error('Agent review inconclusive. No patch authorized.')
+      await perform(stage)
+      if (team && stage === 'reproduce') return {stage,done:true,facts:facts(read)}
+      return {stage,done:true}
+    }
   }))
+  steps.push(toolStep(stage,stage,{arguments:args}))
 }
-const workflow = defineWorkflow({
-  id: 'flakehunter', name: 'Flakehunter',
-  steps: [inputStep(), ...stages.map(s => toolStep(s, s, {
-    arguments: { hunt: '{{input.hunt}}' }
-  })), outputStep('final',{ inputFrom:'nodes.report.content' })]
-}).workflow
-const runtime = new OmegaRuntime({ tools: registry, providers: new ProviderRegistry() })
-const runner = new AgentWorkflowRunner({ runtime, agents: [], onEvent(event) {
-  if (event.kind === 'workflow.checkpointed') write('omega', event.checkpoint)
+steps.push(outputStep('final',{inputFrom:'nodes.report.content'}))
+const workflow = defineWorkflow({id:'flakehunter',name:'Flakehunter',steps}).workflow
+const runtime = new OmegaRuntime({tools:registry,providers})
+const runner = new AgentWorkflowRunner({runtime,agents:crew.agents,onEvent(event) {
+  if (event.kind === 'workflow.checkpointed') write('omega',event.checkpoint)
 }})
 const checkpoint = read('omega')
 if (!read('report')) {
   const result = checkpoint
-    ? await runner.resume(workflow, {input: checkpoint.state.input}, {checkpoint})
-    : await runner.run(workflow, {input:{hunt:key}})
-  if (!read('report')) throw Error('Workflow stopped before report. Check the logs. ' + result.status)
+    ? await runner.resume(workflow,{input:checkpoint.state.input},{checkpoint})
+    : await runner.run(workflow,{input:{hunt:key}})
+  if (!read('report')) throw Error('Workflow stopped before report. Inspect decision and declined records. '+result.status)
 }
 finish()
