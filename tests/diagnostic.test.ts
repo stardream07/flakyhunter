@@ -26,3 +26,11 @@ test('report completed CLI exit zero separately from acceptance of a change', ()
   const accepted = inspectBatch((name:string)=>name==='selection'?{factory:'isolated',status:0}:null)
   expect(accepted.tirionExit).toBe(0)
 })
+
+test('an old generic decline is not evidence of a permission failure', () => {
+  const summary = (reason:string) => inspectBatch((name:string) =>
+    name==='declined'?{reason,status:1}:null)
+  expect(summary('Tirion stopped or denied permission').reason).toContain('cause unknown')
+  expect(summary('Tirion permission refused').reason).toBe('Tirion permission refused')
+  expect(summary('Tirion unclassified failure').reason).toContain('without a recognized reason')
+})

@@ -24,29 +24,66 @@ export function observe(result, selected, exitCode) {
   return {checks,pass,exitCode,ms:checks.reduce((n,t) => n+t.ms,0)}
 }
 
-// The model selects a factory, never executable text. No selection means no edit.
-export const factorySchema = {
-  type:'object',required:['factory'],additionalProperties:false,
-  properties:{factory:{type:'string',enum:['isolated','leaking','abstain']}}
+// Only a fixed label can cross the boundary from a CLI response into a candidate.
+const cliFailure = new Map([
+  ['permission_fail','Tirion permission refused'],
+  ['connection_lost','Tirion connection lost'],
+  ['structured_output_invalid','Tirion schema validation failed'],
+  ['budget_cap','Tirion budget limit'],
+  ['cancelled','Tirion cancelled'],
+  ['incomplete','Incomplete Tirion result']
+])
+
+function refusal(proc, result) {
+  const known = cliFailure.get(result?.exit_classification)
+  if (known) return known
+  if (proc.status === 75) return 'Tirion connection lost'
+  if (proc.status === 2) return 'Tirion argument error'
+  if (proc.status === 130) return 'Tirion cancelled'
+  // Classify errors locally. Never save stderr, paths, session data or model prose.
+  const details = [result?.outcome?.reason,result?.error?.message,proc.stderr]
+    .filter(s=>typeof s==='string').join(' ')
+  const patterns = [
+    [/permission_fail|permission denied|permission refused|approval required/i,'Tirion permission refused'],
+    [/out of memory|requires more system memory|memory allocation/i,'Tirion insufficient memory'],
+    [/context (?:length|window|limit)|prompt too long|too many tokens/i,'Tirion context limit'],
+    [/no provider|provider not configured/i,'Tirion provider missing'],
+    [/model.*not found/i,'Tirion model unavailable'],
+    [/connection refused|ECONNREFUSED|connection_lost/i,'Tirion connection lost'],
+    [/unexpected argument|unknown (?:flag|option)|invalid argument/i,'Tirion argument error'],
+    [/structured_output_invalid|output.schema validation/i,'Tirion schema validation failed'],
+    [/step_limit|step limit/i,'Tirion step limit'],
+    [/timed out|timeout elapsed/i,'Tirion timeout']
+  ]
+  return patterns.find(([pattern])=>pattern.test(details))?.[1] ?? 'Tirion unclassified failure'
+}
+
+function label(text) {
+  if (typeof text !== 'string') throw Error('Incomplete Tirion result')
+  let answer = text.trim()
+  // A single wrapped label is fine. Never search a paragraph or code block for a keyword.
+  const wrapped = /^(\x60|\*\*)([a-z]+)\1[.]?$/i.exec(answer)
+  if (wrapped) answer = wrapped[2]
+  if (!/^(isolated|leaking|abstain)[.]?$/i.test(answer)) throw Error('Tirion answer outside choices')
+  return answer.toLowerCase().replace(/[.]$/,'')
 }
 
 export function tirionFactory(proc) {
   if (proc.error?.code === 'ETIMEDOUT' || proc.status === 143) throw Error('Tirion timeout')
-  if (proc.error) throw Error('Tirion process error')
+  if (proc.error?.code === 'ENOENT') throw Error('Tirion executable missing')
+  if (proc.error || proc.signal) throw Error('Tirion process error')
   let result
   try { result = JSON.parse(proc.stdout) } catch {
-    throw Error(proc.status === 0 ? 'Invalid Tirion response' : 'Tirion stopped or denied permission')
+    throw Error(proc.status === 0 ? 'Invalid Tirion response' : refusal(proc,null))
   }
-  if (result?.structured_output_error || result?.exit_classification === 'structured_output_invalid')
-    throw Error('Tirion schema validation failed')
-  if (proc.status !== 0 || (result?.exit_classification != null && result.exit_classification !== 'success'))
-    throw Error('Tirion stopped or denied permission')
+  if (result?.structured_output_error) throw Error('Tirion schema validation failed')
+  if (proc.status !== 0 || (result?.exit_code != null && result.exit_code !== 0) ||
+      (result?.exit_classification != null && result.exit_classification !== 'success'))
+    throw Error(refusal(proc,result))
   if (result?.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
-  const data = result.structured_output
-  if (!data || Array.isArray(data) || typeof data !== 'object' ||
-      Object.keys(data).length !== 1 || !Object.hasOwn(data,'factory') ||
-      !factorySchema.properties.factory.enum.includes(data.factory)) throw Error('Tirion schema mismatch')
-  if (data.factory === 'abstain') throw Error('Tirion abstained')
-  if (data.factory !== 'isolated') throw Error('Tirion kept shared cart')
-  return data.factory
+  if (result.structured_output != null) throw Error('Tirion answer outside choices')
+  const factory = label(result.final_text)
+  if (factory === 'abstain') throw Error('Tirion abstained')
+  if (factory !== 'isolated') throw Error('Tirion kept shared cart')
+  return factory
 }

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFil
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { observe, factorySchema, tirionFactory } from './results.mjs'
+import { observe, tirionFactory } from './results.mjs'
 import { planOrders } from './schedule.mjs'
 import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
 
@@ -91,17 +91,16 @@ function requestPatch() {
   const {rows,solo} = read('reproduce')
   const price = row => row.checks.find(c=>c.name==='price').actual
   const prompt = [
-    'Choose the cart factory that fixes this test order dependency without changing tests.',
-    'Do not run tools or edit files. Return only one JSON object with a single field named factory.',
-    'Choices: isolated creates a fresh cart per test, leaking shares one cart, abstain if uncertain.',
-    'Current fixture:',source(fixture),
-    'Expected price 10000. Price alone: '+price(solo)+'. Replays:',
-    ...rows.map(row=>row.checks.map(c=>c.name).join(' > ')+' gives price '+price(row))
+    'Choose the factory that fixes the cart test without changing assertions.',
+    'leaking shares one cart. isolated makes a new cart per test. abstain if unsure.',
+    'Expected price 10000. Price alone: '+price(solo)+'. Observed replays:',
+    ...rows.map(row=>row.checks.map(c=>c.name).join(' > ')+' gives price '+price(row)),
+    'Answer with exactly one word: isolated, leaking or abstain.'
   ].join('\n')
-  const args = ['--mode','ask','--timeout','600','--prompt','-','--format','result-json',
-    '--output-schema',JSON.stringify(factorySchema),'--output-schema-retries','0',
-    '--prompt-permission-mode','fail-on-ask']
-  log('requested',{mode:'tirion',contract:'factory-v1'})
+  const args = ['--mode','ask','--timeout','600','--prompt',
+    'Select one factory from the supplied evidence. One word only. Do not use tools or edit files.',
+    '--format','result-json','--prompt-permission-mode','fail-on-ask']
+  log('requested',{mode:'tirion',contract:'factory-word-v2'})
   const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
     {cwd:scratch,input:prompt,encoding:'utf8',timeout:615000})
   let factory
@@ -110,7 +109,7 @@ function requestPatch() {
     log('declined',{reason:error.message,status:proc.status})
     throw error
   }
-  log('selection',{factory,status:proc.status,contract:'factory-v1'})
+  log('selection',{factory,status:proc.status,contract:'factory-word-v2'})
   return 'export const fixture = '+factory
 }
 function ensureCandidate() {
