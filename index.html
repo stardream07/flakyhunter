@@ -330,7 +330,7 @@ function mount(){
       const row=check(seed)
       save('Scan',row);before.push(row)
       const bad=before.filter(r=>!r.pass).length
-      yield frame('scan','Tracking the ghost', 'Seed '+seed+' · '+row.checks.map(t=>t.name).join(' → '),before.length+'/10 · '+bad+' failed',315)
+      yield frame('scan','Tracking the ghost', 'Seed '+row.seed+' · '+row.checks.map(t=>t.name).join(' → '),before.length+'/10 · '+bad+' failed',315)
     }
     if (!evidence(before)){
       yield frame('blocked','No reproducible suspect','No changes applied.','Review')
@@ -356,9 +356,9 @@ function mount(){
     for (const seed of seeds(30)){
       const row=check(seed,fixture)
       after.push(row);save('Repair',row)
-      yield frame('verify','Checking the repair',seed<=10?'Replaying the original orders, including the failures.':'Testing 20 new orders with the same assertions.',after.length+'/30 verified',105,true)
+      yield frame('verify','Checking the repair',after.length<=10?'Replaying the original orders, including the failures.':'Testing 20 new orders with the same assertions.',after.length+'/30 verified',105,true)
       if(!row.pass){
-        yield frame('blocked','The ghost returned','Order '+seed+' still fails.','Review',500,true)
+        yield frame('blocked','The ghost returned','Order '+row.seed+' still fails.','Review',500,true)
         return
       }
     }

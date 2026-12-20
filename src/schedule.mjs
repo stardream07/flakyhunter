@@ -1,0 +1,56 @@
+import { order, seeds } from './hunt.mjs'
+
+export const batchCount = 28
+export const cadence = 15 * 60_000
+export const minDuration = 6 * 60 * 60_000
+
+// A different seed can still produce a duplicate permutation.
+export function planOrders() {
+  const seen = new Set(seeds(30).map(n => order(n).join()))
+  let seed = 30
+  return Array.from({length:batchCount}, () => {
+    const batch = []
+    while (batch.length < 30) {
+      const signature = order(++seed).join()
+      if (!seen.has(signature)) {
+        seen.add(signature)
+        batch.push(seed)
+      }
+    }
+    return coverPredecessors(batch)
+  })
+}
+
+export function timing(batches) {
+  const start = Date.parse(batches[0]?.started)
+  const end = Date.parse(batches.at(-1)?.ended)
+  const elapsed = end - start
+  const gaps = batches.map((item,i) => {
+    const before = i ? Date.parse(batches[i-1].ended) : start
+    return Date.parse(item.started) - before
+  })
+  const continuous = gaps.every(ms => ms >= 0 && ms <= cadence + 120_000)
+  return {elapsed,continuous,longEnough:continuous && elapsed >= minDuration &&
+    batches.length === batchCount && batches.every((b,i) => b.index === i &&
+      Date.parse(b.ended) > Date.parse(b.started))}
+}
+// Different predecessor signatures distinguish correlated tests without consulting outcomes.
+function coverPredecessors(pool) {
+  const names = order(pool[0]).filter(name => name !== 'price')
+  const signature = (name, samples) => samples.map(seed => {
+    const ids = order(seed)
+    return ids.indexOf(name) < ids.indexOf('price') ? '1' : '0'
+  }).join('')
+  const selected = []
+  while (selected.length < 10) {
+    const score = seed => {
+      const sample = [...selected,seed]
+      const patterns = names.map(n => signature(n,sample))
+      return new Set([...patterns,'1'.repeat(sample.length),'0'.repeat(sample.length)]).size
+    }
+    const scores = new Map(pool.map(seed => [seed,score(seed)]))
+    pool.sort((a,b) => scores.get(b) - scores.get(a))
+    selected.push(pool.shift())
+  }
+  return [...selected,...pool]
+}

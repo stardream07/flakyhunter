@@ -81,3 +81,5 @@ Job 156241523659 passed the Node smoke checks. npm 10.9.9 failed in dependency r
 Added a SonarQube Cloud check with revision and analysis race detection, HTTP and stale-response tests, and a main-only Actions job. This first probe assumes EU and stardream07_flakyhunter unless repository settings override them. No passing analysis is assumed.
 
 On Windows job 156242057384, Node smoke and four Vitest tests passed. Omega 1.8.3 ran 45 subprocesses with a preset repair, four baseline failures and 240 passing checks after repair. Tirion 0.5.0.983 installed. The job failed its separate path check because setup wrote first instead of ci. Fixed that argument and added a forced process kill and restart test. The SonarQube EU default-key probe in job 156242555872 returned HTTP 404. Main is unverified.
+
+Scout now reads Vitest assertion outcomes and numeric failure values. Verification starts with the observed bad seed, runs thirty orders and checks the regression suite in the isolated copy. The deterministic schedule reserves 840 distinct orders beyond the demo. Timing tests use synthetic timestamps only in unit tests. No shift has been certified.

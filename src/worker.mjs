@@ -1,14 +1,22 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { run, order, seeds, leaking, isolated, evidence, original, allowed, acceptPatch } from './hunt.mjs'
+import { observe, tirionLine } from './results.mjs'
+import { planOrders } from './schedule.mjs'
+import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 export const key = process.argv[2] || 'first'
 if (!/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(key)) throw Error('Choose a simple run ID')
 const live = process.argv.includes('--tirion')
+const batchArg = process.argv.slice(3).find(arg => arg.startsWith('--batch='))
+const batch = batchArg ? Number(batchArg.slice(8)) : null
+const sample = batch === null ? seeds(30) : planOrders()[batch]
+if (!sample) throw Error('Unknown batch')
+const reuse = process.argv.slice(3).find(arg => arg.startsWith('--reuse='))?.slice(8)
+if (reuse && (live || !/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(reuse))) throw Error('Invalid patch origin')
 const dir = join(root,'runs',key)
 const scratch = join(dir,'candidate')
 const path = name => join(dir,name+'.json')
@@ -19,12 +27,14 @@ export function write(name,obj) {
   renameSync(path(name)+'.tmp',path(name))
 }
 const fixture = 'src/fixture.mjs'
-const sources = ['index.html','src/hunt.mjs',fixture,'fixture/cart.test.ts','src/worker.mjs','omega.mjs','package.json']
+const copied = ['src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+  ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
+const sources = ['index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
 const source = f => readFileSync(join(root,f),'utf8')
-const version = createHash('sha256').update(JSON.stringify([process.version,live,process.argv[1],...sources.map(source)])).digest('hex')
+const version = createHash('sha256').update(JSON.stringify([process.version,live,batch,reuse,process.argv[1],...sources.map(source)])).digest('hex')
 if (read('session') && read('session').version !== version) throw Error('Inputs changed. Start another run ID.')
-if (!read('session')) write('session',{key,version,live,started:new Date().toISOString()})
+if (!read('session')) write('session',{key,version,live,batch,reuse,started:new Date().toISOString()})
 export const stages = ['scout','reproduce','smith','verify','report']
 const validSource = source(fixture).replace(original,allowed)
 if (!source(fixture).includes(original)) throw Error('Unexpected baseline fixture')
@@ -34,30 +44,44 @@ function log(name,data) {
   console.log(result.at,name,result.verdict ?? '')
   return result
 }
+function testEnv() {
+  const env = {CI:'1'}
+  for (const name of ['PATH','SystemRoot','TEMP','TMP','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','COMSPEC','PATHEXT'])
+    if (process.env[name]) env[name]=process.env[name]
+  return env
+}
+const vitest = join(root,'node_modules/vitest/vitest.mjs')
 function attempt(stage, seed, index, only=false) {
   const id = stage + '-' + index
   if (read(id)) return read(id)
   const patched = stage === 'verify'
   const cwd = patched ? scratch : root
   const selected = only ? ['price'] : order(seed)
-  const expected = run(seed,patched ? isolated : leaking,selected)
-  const env = { HUNT_SEED:String(seed), HUNT_ONLY:only?'price':'', CI:'1' }
-  for (const name of ['PATH','SystemRoot','TEMP','TMP','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','COMSPEC','PATHEXT'])
-    if (process.env[name]) env[name]=process.env[name]
+  const env = { ...testEnv(), HUNT_SEED:String(seed), HUNT_ONLY:only?'price':'' }
   const output = path(id+'-vitest')
-  const proc = spawnSync(process.execPath,[join(root,'node_modules/vitest/vitest.mjs'),
+  rmSync(output,{force:true})
+  const started = new Date().toISOString()
+  const proc = spawnSync(process.execPath,[vitest,
     'run','--dir=fixture','--no-file-parallelism','--retry=0','--reporter=json','--outputFile='+output],
     {cwd,env,timeout:90000,encoding:'utf8'})
-  if (proc.error || proc.status !== (expected.pass ? 0 : 1) || !existsSync(output))
-    throw Error('Vitest stopped unexpectedly for '+id+' '+(proc.error?.message || proc.stderr.slice(-500)))
-  const result = read(id+'-vitest')
-  const tests = result.testResults.flatMap(file => file.assertionResults)
-  if (tests.length !== selected.length || tests.some((t,i) => t.title !== selected[i] ||
-    t.status !== (expected.checks[i].pass ? 'passed':'failed')))
-    throw Error('Unexpected result/order. Inspect '+output)
-  return log(id,{...expected,verdict:expected.pass?'pass':'fail',ms:tests.reduce((n,t)=>n+(t.duration||0),0)})
+  if (proc.error || !existsSync(output))
+    throw Error('Vitest stopped for '+id+' '+(proc.error?.code ?? proc.status))
+  const row = observe(read(id+'-vitest'),selected,proc.status)
+  for (const test of row.checks) {
+    if (test.pass) {
+      test.expected = cases.find(([name])=>name===test.name)[1]
+      test.actual = test.expected
+    }
+  }
+  return log(id,{seed,started,...row,verdict:row.pass?'pass':'fail'})
 }
 function requestPatch() {
+  if (reuse) {
+    const origin = JSON.parse(readFileSync(join(root,'runs',reuse,'report.json'),'utf8'))
+    if (origin.change?.mode !== 'Tirion' || origin.after?.checks !== 240 ||
+        origin.change?.patch !== allowed) throw Error('Unverified patch origin')
+    return origin.change.patch
+  }
   if (!live) return allowed
   if (read('requested')) throw Error('Interrupted Tirion request. Inspect it before starting a new run.')
   log('requested',{mode:'tirion'})
@@ -67,17 +91,18 @@ function requestPatch() {
     'The coupon leaks into the price test. The only available factories are leaking and isolated.',
     'Reproduction evidence:', JSON.stringify(read('reproduce'))
   ].join('\n')
-  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',['--prompt','Reply with the requested single line only. Use the supplied input.','--format','result-json','--prompt-permission-mode','fail-on-ask'],
-    {cwd:scratch,input:prompt,encoding:'utf8',timeout:125000})
-  if (proc.error || proc.status !== 0) throw Error('Tirion unavailable or declined the request. No edit applied.')
-  const response = JSON.parse(proc.stdout)
-  if (!response.outcome || typeof response.final_text !== 'string') throw Error('Unexpected Tirion result format.')
-  return response.final_text
+  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',['--mode','ask','--timeout','360','--prompt','Return exactly the corrected JavaScript export line. No Markdown or explanation.','--format','result-json','--prompt-permission-mode','fail-on-ask'],
+    {cwd:scratch,input:prompt,encoding:'utf8',timeout:375000})
+  try { return tirionLine(proc) }
+  catch (error) {
+    log('declined',{reason:error.message,status:proc.status})
+    throw error
+  }
 }
 function ensureCandidate() {
   if (read('smith')?.patch !== allowed || readFileSync(join(scratch,fixture),'utf8') !== validSource)
     throw Error('Candidate changed. Refusing verification.')
-  for (const f of ['src/hunt.mjs','fixture/cart.test.ts'])
+  for (const f of copied)
     if (readFileSync(join(scratch,f),'utf8') !== source(f)) throw Error('Unexpected change in '+f)
 }
 export async function perform(stage) {
@@ -85,14 +110,16 @@ export async function perform(stage) {
   const index = stages.indexOf(stage)
   if (index < 0 || (index && !read(stages[index-1]))) throw Error('Bad stage order')
   if (stage === 'scout') {
-    const rows = seeds(10).map(s=>attempt(stage,s,s))
-    if (!evidence(rows)) throw Error('No matching order dependency')
+    const rows = sample.slice(0,10).map((s,i)=>attempt(stage,s,i+1))
+    if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
+        !evidence(rows)) throw Error('No matching order dependency')
     log(stage,{bad:rows.find(r=>!r.pass).seed,good:rows.find(r=>r.pass).seed,failures:rows.filter(r=>!r.pass).length})
   } else if (stage === 'reproduce') {
     const {bad,good} = read('scout')
     const rows = [bad,good,bad,good].map((s,i)=>attempt(stage,s,i))
     const solo = attempt(stage,bad,4,true)
-    if (!evidence(rows) || !solo.pass) throw Error('Not reproducible')
+    if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
+        !evidence(rows) || !solo.pass) throw Error('Not reproducible')
     log(stage,{rows,solo})
   } else if (stage === 'smith') {
     mkdirSync(scratch,{recursive:true})
@@ -104,16 +131,21 @@ export async function perform(stage) {
       log('proposal',{patch})
     }
     if (!acceptPatch(patch)) throw Error('Rejected stored patch')
-    for (const d of ['src','fixture']) mkdirSync(join(scratch,d),{recursive:true})
-    for (const f of ['src/hunt.mjs','fixture/cart.test.ts']) copyFileSync(join(root,f),join(scratch,f))
+    for (const d of ['src','fixture','tests']) mkdirSync(join(scratch,d),{recursive:true})
+    for (const f of copied) copyFileSync(join(root,f),join(scratch,f))
     writeFileSync(join(scratch,fixture),source(fixture).replace(original,patch))
-    log(stage,{patch,mode:live?'Tirion':'preset',before:original})
+    log(stage,{patch,mode:live?'Tirion':reuse?'Tirion reuse':'preset',reuse,before:original})
   } else if (stage === 'verify') {
     ensureCandidate()
-    const sample = seeds(30)
-    const rows = sample.map(s=>attempt(stage,s,s))
+    const first = read('scout').bad
+    const verification = [first,...sample.filter(n => n !== first)]
+    const rows = verification.map((s,i)=>attempt(stage,s,i+1))
     if (rows.some(row=>!row.pass)) throw Error('Verification failed')
-    log(stage,{passed:rows.length,checks:rows.length*8})
+    const suite = spawnSync(process.execPath,[vitest,'run','--dir=tests','--no-file-parallelism','--retry=0'],
+      {cwd:scratch,env:testEnv(),timeout:90000,encoding:'utf8'})
+    if (suite.error || suite.status !== 0) throw Error('Candidate regression suite failed')
+    ensureCandidate()
+    log(stage,{passed:rows.length,checks:rows.length*8,suite:'passed'})
   } else {
     ensureCandidate()
     log(stage,{session:read('session'),before:read('scout'),change:read('smith'),after:read('verify'),
@@ -121,6 +153,7 @@ export async function perform(stage) {
   }
 }
 export function finish() {
+  ensureCandidate()
   const report = read('report')
   const data = [...seeds(10).map(s=>read('scout-'+s)),
     ...seeds(5,0).map(i=>read('reproduce-'+i)),
@@ -131,7 +164,7 @@ export function finish() {
     .replace('const archive=null','const archive='+json)
     .replace('Start hunt','Play saved hunt')
     .replace('Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes',
-      'Vitest replay · '+(live?'Tirion':'Preset')+' · '+key+' · SonarQube pending')
+      'Vitest replay · '+report.change.mode+' · '+key+' · SonarQube pending')
   writeFileSync(join(dir,'journal.html'),doc)
   console.log(JSON.stringify(report,null,2))
 }
