@@ -87,3 +87,5 @@ Scout now reads Vitest assertion outcomes and numeric failure values. Verificati
 All workflows switched to manual dispatch only to protect private-repo minutes. Run the long shift locally with a local model. The owner has not connected SonarQube yet.
 
 Windows job [156243188572](https://github.com/stardream07/flakyhunter/actions/runs/50635337566/job/156243188572) passed the full preset hunt, forcibly killed the Omega process after verify-5, then resumed at verify-6 with byte-identical proposal, patch, and first five verification records. Captured the generated npm lock from the runner, checked registry URLs and integrity fields and pinned direct versions. This run preceded the new reporter and scheduler.
+
+Added local-only Windows night runner. Rehearse uses two fast preset batches. LiveRehearsal uses a loopback model and Full requires a new uninterrupted ID for 28 batches at 15-minute intervals. The sanitized attempt ledger and summary stay under runs/ID/handover. Rehearsals and restarts never count as uninterrupted evidence. Local execution remains blocked by the Windows process launch error. No full shift has run.

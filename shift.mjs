@@ -1,0 +1,112 @@
+import { spawnSync, execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { createHash } from 'node:crypto'
+import { batchCount, cadence, planOrders, timing } from './src/schedule.mjs'
+import { order } from './src/hunt.mjs'
+
+const [key,...flags] = process.argv.slice(2)
+if (!key || !/^[a-z0-9][a-z0-9_-]{0,30}$/i.test(key) ||
+    flags.some(f => !['--rehearse','--tirion'].includes(f))) throw Error('Choose a shift ID and valid options')
+const rehearsal = flags.includes('--rehearse')
+const live = flags.includes('--tirion')
+if (!rehearsal && !live) throw Error('A full shift requires --tirion and a configured provider')
+const limit = rehearsal ? 2 : batchCount
+if (live && process.env.TIRION_OFFLINE !== '1') throw Error('Shift requires TIRION_OFFLINE=1')
+const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
+const revision = git('rev-parse','HEAD')
+const digest = () => createHash('sha256').update(readFileSync('package-lock.json')).digest('hex')
+const lock = digest()
+const plan = planOrders()
+const dir = join('runs',key,'handover')
+mkdirSync(dir,{recursive:true})
+const read = path => JSON.parse(readFileSync(path,'utf8'))
+const stamp = () => new Date().toISOString()
+const stateFile = join(dir,'state.json')
+const identity = {key,revision,lock,live,rehearsal,node:process.version}
+const resumed = existsSync(stateFile)
+const state = resumed ? read(stateFile) : {identity,batches:[],started:stamp()}
+if (JSON.stringify(state.identity) !== JSON.stringify(identity))
+  throw Error('Shift inputs changed or handover incomplete')
+function save(path,content) {
+  writeFileSync(path+'.tmp',content)
+  renameSync(path+'.tmp',path)
+}
+function checkpoint() {
+  save(stateFile,JSON.stringify(state,null,2)+'\n')
+  save(join(dir,'shift.jsonl'),state.batches.map(b => JSON.stringify({revision,...b})).join('\n')+'\n')
+}
+function clean() {
+  if (git('status','--porcelain') || git('rev-parse','HEAD') !== revision || digest() !== lock)
+    throw Error('Clean, locked revision required for the whole shift')
+}
+const id = i => key+'-b'+String(i).padStart(2,'0')
+function collect(index,started) {
+  const load = name => read(join('runs',id(index),name+'.json'))
+  const report = load('report')
+  const attempts = []
+  for (const [stage,count,offset] of [['scout',10,1],['reproduce',5,0],['verify',30,1]]) {
+    for (let i=offset;i<count+offset;i++) {
+      const {name,seed,started,at,checks,exitCode,verdict} = load(stage+'-'+i)
+      const names = checks.map(t => t.name)
+      const expected = stage === 'reproduce' && i === 4 ? ['price'] : order(seed)
+      if (expected.join() !== names.join() || !started || !at) throw Error('Missing order evidence')
+      attempts.push({name,seed,started,at,order:names,exitCode,verdict,
+        failures:checks.filter(t=>!t.pass).map(t=>({name:t.name,actual:t.actual,expected:t.expected}))})
+    }
+  }
+  const verified = attempts.slice(-30)
+  const origin = live ? (index ? 'Tirion reuse' : 'Tirion') : 'preset'
+  if (report.change.mode !== origin || report.after.suite !== 'passed' || report.after.checks !== 240 ||
+      !load('omega').state || verified.some(t=>t.exitCode!==0) ||
+      verified.map(t=>t.seed).sort((a,b)=>a-b).join() !== [...plan[index]].sort((a,b)=>a-b).join())
+    throw Error('Incomplete or inconsistent Omega evidence')
+  return {index,started,ended:stamp(),id:id(index),before:report.before,change:report.change,
+    after:report.after,qualityGate:'pending',attempts}
+}
+
+clean()
+if (resumed && state.batches.length < limit) {
+  state.interrupted = stamp()
+  console.warn('Resuming for recovery only. Use a fresh shift ID for uninterrupted evidence.')
+}
+checkpoint()
+for (let index = state.batches.length; index < limit; index++) {
+  const due = Math.max(Date.parse(state.started) + index * cadence,
+    index ? Date.parse(state.batches.at(-1).started) + cadence : 0)
+  if (!rehearsal && due > Date.now()) await wait(due - Date.now())
+  clean()
+  const args = ['omega.mjs',id(index),'--batch='+index]
+  if (live) args.push(index ? '--reuse='+id(0) : '--tirion')
+  if (!state.active) {
+    if (existsSync(join('runs',id(index)))) throw Error('Existing batch without an active checkpoint')
+    state.active = {index,started:stamp()}
+    checkpoint()
+  }
+  if (state.active.index !== index) throw Error('Unexpected active checkpoint')
+  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:840000})
+  if (job.status !== 0) {
+    state.interrupted = stamp()
+    checkpoint()
+    throw Error('Batch stopped. Review '+id(index)+' before resuming. Never repeat an uncertain model call.')
+  }
+  clean()
+  state.batches.push(collect(index,state.active.started))
+  delete state.active
+  checkpoint()
+  console.log(stamp(),'Recorded',id(index))
+}
+if (state.batches.length === limit) {
+  const stats = timing(state.batches)
+  const summary = {
+    ...identity,...stats,started:state.batches[0].started,ended:state.batches.at(-1).ended,
+    completed:limit,orders:limit*30,checks:limit*240,tirionRequests:live?1:0,
+    baselineFailures:state.batches.reduce((n,b)=>n+b.before.failures,0),
+    eligibleForReview:!rehearsal && !state.interrupted && stats.longEnough,
+    candidateGate:'pending',action:'Review the fixture change. Never merge automatically.'
+  }
+  save(join(dir,'morning.json'),JSON.stringify(summary,null,2)+'\n')
+  console.log(summary)
+  if (!rehearsal && !summary.eligibleForReview) process.exitCode=1
+}
