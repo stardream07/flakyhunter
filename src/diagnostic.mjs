@@ -1,3 +1,5 @@
+import { noChangeChoice } from './results.mjs'
+
 // Only report known labels and counts. Never print raw provider errors, model responses or paths.
 const stages = ['input','scout','reproduce','diagnose','review','smith','verify','report','final']
 const decisions = ['coupon-before-price','price-before-coupon','uncertain','fresh-cart','abstain']
@@ -66,10 +68,14 @@ export function describe(read, result) {
   const count = (stage,total,offset) =>
     Array.from({length:total},(_,i)=>read(stage+'-'+(i+offset))).filter(Boolean).length
   const report = read('report')
-  const deferred = !failed && report?.outcome === 'deferred' && decision?.accepted === false && !requested && !proposed
+  const noChange = decision?.accepted === true && noChangeChoice(read('requested'),selection)
+  const deferred = !failed && report?.outcome === 'deferred' && !proposed && !declined &&
+    (noChange || (decision?.accepted === false && !requested && !selection))
   const verified = !failed && report?.after?.suite === 'passed' && report?.after?.checks === 240 &&
     count('verify',30,1) === 30
-  const reason = deferred ? 'deferred for review' : verified ? 'candidate verified' :
+  const reason = noChange && !failed && !proposed && !declined ?
+    (selection.factory === 'leaking' ? 'Tirion selected the unchanged factory' : 'Tirion abstained') :
+    deferred ? 'deferred for review' : verified ? 'candidate verified' :
     decision?.accepted === false && !message ? 'agent abstention' : category(message)
   return {
     [failed ? 'failedStep' : 'lastRecordedStep']:stages.includes(node) ? node : 'unknown',
@@ -79,8 +85,9 @@ export function describe(read, result) {
     agentApproval:typeof decision?.accepted==='boolean' ? decision.accepted : 'missing',
     tirionRequestMarker:requested,proposalSaved:proposed,
     tirionExit:Number.isInteger(exit) ? exit : null,
-    action:requested && !proposed && !declined ? 'Uncertain Tirion outcome. Do not retry.' :
-      deferred ? 'Review the saved decision. No repair attempted.' :
+    action:deferred ? 'Review the saved decision. No repair attempted.' :
+      noChange && !proposed && !declined ? 'Decision recorded. Inspect the interrupted batch without repeating the request.' :
+      requested && !proposed && !declined ? 'Uncertain Tirion outcome. Do not retry.' :
       verified ? 'Review the candidate report and journal.' : 'Inspect this batch before starting another run.'
   }
 }

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFil
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { observe, tirionFactory } from './results.mjs'
+import { observe, tirionChoice, noChangeChoice } from './results.mjs'
 import { validateReview } from './crew.mjs'
 import { planOrders } from './schedule.mjs'
 import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
@@ -90,28 +90,38 @@ function requestPatch() {
   if (!live) return allowed
   if (read('requested')) throw Error('Interrupted Tirion request. Inspect it before starting a new run.')
   const {rows,solo} = read('reproduce')
-  const price = row => row.checks.find(c=>c.name==='price').actual
+  const price = row => row.checks.find(c=>c.name==='price')
   const prompt = [
-    'Choose the factory that fixes the cart test without changing assertions.',
-    'leaking shares one cart. isolated makes a new cart per test. abstain if unsure.',
-    'Expected price 10000. Price alone: '+price(solo)+'. Observed replays:',
-    ...rows.map(row=>row.checks.map(c=>c.name).join(' > ')+' gives price '+price(row)),
-    'Answer with exactly one word: isolated, leaking or abstain.'
-  ].join('\n')
+    'Choose the replacement fixture for the price test. Keep the assertions unchanged.',
+    'The current fixture is leaking. It shares one cart and coupon applies a 20% discount.',
+    'Price must equal '+price(solo).expected+' under every ordering. Alone it was '+price(solo).actual+'.',
+    ...rows.map(row=>{
+      const names = row.checks.map(c=>c.name)
+      const first = names.indexOf('coupon') < names.indexOf('price') ? 'coupon then price' : 'price then coupon'
+      return 'Replay seed '+row.seed+': '+first+' gave '+price(row).actual+' ('+(row.pass?'pass':'fail')+').'
+    }),
+    'isolated creates a fresh cart before each test. leaking keeps the current shared cart.',
+    'Which fixture prevents a previous test changing the price? Answer isolated, leaking or abstain if unsure.'
+  ].join('\\n')
   const args = ['--mode','ask','--timeout','600','--prompt',
     'Select one factory from the supplied evidence. One word only. Do not use tools or edit files.',
     '--format','result-json','--prompt-permission-mode','fail-on-ask']
-  log('requested',{mode:'tirion',contract:'factory-word-v2'})
+  const consultation = join(dir,'consultation')
+  mkdirSync(consultation,{recursive:true})
+  const contract = 'factory-word-v3'
+  log('requested',{mode:'tirion',contract})
   const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
-    {cwd:scratch,input:prompt,encoding:'utf8',timeout:615000})
+    {cwd:consultation,input:prompt,encoding:'utf8',timeout:615000})
   let factory
-  try { factory = tirionFactory(proc) }
+  try { factory = tirionChoice(proc) }
   catch (error) {
     log('declined',{reason:error.message,status:proc.status})
     throw error
   }
-  log('selection',{factory,status:proc.status,contract:'factory-word-v2'})
-  return 'export const fixture = '+factory
+  log('selection',{factory,status:proc.status,contract})
+  if (factory === 'isolated') return 'export const fixture = isolated'
+  if (team && noChangeChoice(read('requested'),read('selection'))) return null
+  throw Error(factory === 'abstain' ? 'Tirion abstained' : 'Tirion kept shared cart')
 }
 function ensureCandidate() {
   if (read('smith')?.patch !== allowed || readFileSync(join(scratch,fixture),'utf8') !== validSource)
@@ -120,24 +130,34 @@ function ensureCandidate() {
     if (readFileSync(join(scratch,f),'utf8') !== source(f)) throw Error('Unexpected change in '+f)
 }
 function checkDeferral() {
-  if (!team || validateReview(read('decision')) || !read('reproduce') || existsSync(scratch) ||
-      readdirSync(dir).some(file=>/^(requested|selection|proposal|declined|verify-\d+)[.-]/.test(file)) ||
+  const request = read('requested')
+  const selection = read('selection')
+  const approved = validateReview(read('decision'))
+  const consistent = approved ? live && noChangeChoice(request,selection) :
+    !existsSync(path('requested')) && !existsSync(path('selection'))
+  if (!team || !consistent || !read('reproduce') || existsSync(scratch) ||
+      readdirSync(dir).some(file=>/^(proposal|declined|verify-\d+)[.-]/.test(file)) ||
       ['smith','verify'].some(name=>read(name) && read(name).outcome !== 'deferred'))
     throw Error('Conflicting deferred review evidence')
+  return selection
+}
+
+function defer(stage) {
+  const selection = checkDeferral()
+  const verdict = selection ? 'Tirion chose '+selection.factory+'. No change applied or tested.' :
+    'Review required. No patch requested, applied or tested.'
+  const summary = stage === 'report' ? {session:read('session'),before:read('scout'),
+    decision:read('decision'),qualityGate:'Not checked'} : {}
+  log(stage,{...summary,outcome:'deferred',selection,verdict})
 }
 
 export async function perform(stage) {
   if (read(stage)) return
   const index = stages.indexOf(stage)
   if (index < 0 || (index && !read(stages[index-1]))) throw Error('Bad stage order')
-  if (team && index >= stages.indexOf('smith') && !validateReview(read('decision'))) {
-    checkDeferral()
-    const verdict = 'Review required. No patch requested, applied or tested.'
-    const summary = stage === 'report' ? {session:read('session'),before:read('scout'),
-      decision:read('decision'),qualityGate:'Not checked'} : {}
-    log(stage,{...summary,outcome:'deferred',verdict})
-    return
-  }
+  if (team && index >= stages.indexOf('smith') &&
+      (!validateReview(read('decision')) || read('smith')?.outcome === 'deferred' ||
+        noChangeChoice(read('requested'),read('selection')))) return defer(stage)
   if (stage === 'scout') {
     const rows = sample.slice(0,10).map((s,i)=>attempt(stage,s,i+1))
     if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
@@ -151,10 +171,10 @@ export async function perform(stage) {
         !evidence(rows) || !solo.pass) throw Error('Not reproducible')
     log(stage,{rows,solo})
   } else if (stage === 'smith') {
-    mkdirSync(scratch,{recursive:true})
     let patch = read('proposal')?.patch
     if (!patch) {
       const candidate = requestPatch()
+      if (candidate === null) return defer(stage)
       if (!acceptPatch(candidate)) {
         log('declined',{reason:'Proposal outside allowed fixture line'})
         throw Error('Rejected proposal. Review required.')

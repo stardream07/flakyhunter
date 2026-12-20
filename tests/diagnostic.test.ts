@@ -46,3 +46,18 @@ test('a completed deferral and a verified report have distinct next steps', () =
   for (let i=1;i<=30;i++) records.set('verify-'+i,{})
   expect(inspectBatch(read).reason).toBe('candidate verified')
 })
+
+test('a known choice to keep the fixture is distinct from a lost request', () => {
+  const contract = 'factory-word-v3'
+  const records = new Map<string,unknown>([
+    ['decision',{accepted:true}],['requested',{mode:'tirion',contract}],
+    ['report',{outcome:'deferred'}],['selection',{factory:'leaking',status:0,contract}]
+  ])
+  const read = (name:string) => records.get(name)
+  expect(inspectBatch(read)).toMatchObject({
+    reason:'Tirion selected the unchanged factory',verified:0,tirionExit:0,proposalSaved:false
+  })
+  expect(inspectBatch(read).action).toContain('No repair attempted')
+  records.delete('selection')
+  expect(inspectBatch(read).action).toContain('Do not retry')
+})

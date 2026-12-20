@@ -100,3 +100,11 @@ JavaScript simulations with fake files, test processes, model responses and time
 ## Keeping a Windows shift awake
 
 Full and Overnight request temporary idle sleep protection on the PowerShell thread and restore its previous request in finally. There is no power plan edit. Leave the computer plugged in and the lid open. A warning means the user must keep Windows awake. The runner prints the next local start time, verified and deferred counts and the summary location. The sleep request needs verification on Windows.
+
+## Windows pilot with a completed unchanged choice · 20 December
+
+The owner's pilot-9ae78a067ddd4fab-b00 displayed ten scans, five replays, a matching diagnosis and a fresh-cart recommendation. Tirion exited zero and selected the original factory. No proposal was saved, no candidate checks ran and the night did not start. Retain the original batch without resuming it.
+
+The current prompt identifies the baseline, explains the coupon, and gives the observed order, seed, price and verdict for each replay. Only a completed, successful single-label answer can be recorded as a factory choice. The live team defers explicit leaking or abstain decisions before creating a candidate. It stores the choice and runs the next scheduled sample with separate evidence. A missing answer, CLI error, permission failure or conflicting record still stops the run. No repeated request within a batch. Once an isolated choice passes the suite, subsequent approved batches reuse that repair.
+
+The summary distinguishes completed calls, no-change decisions and verified original repairs. The live pilot still requires one verified original and one verified reuse within four different batches. The in-memory simulation of leaking followed by isolated and reuse produced two requests, one repair and 480 candidate checks. Four unchanged choices produced no verification and blocked the full run. Fifteen test cases from the results, scheduler and diagnostic suites passed in a JavaScript harness. These were simulated checks without a Windows shell, Vitest process or live model. A fresh local Overnight run remains necessary.

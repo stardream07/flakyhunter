@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { observe, tirionFactory } from '../src/results.mjs'
+import { observe, tirionChoice, noChangeChoice } from '../src/results.mjs'
 
 test('read actual assertions, reject skips, setup errors and contradictory exits', () => {
   const failure = {title:'price',status:'failed',failureMessages:['AssertionError: expected 8000 to be 10000']}
@@ -17,14 +17,14 @@ function response(final_text:unknown,other = {}) {
   })}
 }
 
-test('accept a single isolated label and never apply free-form output', () => {
+test('parse only a single factory decision from a completed response', () => {
   for (const value of ['isolated','ISOLATED',' Isolated. ','`isolated`','**isolated**.'])
-    expect(tirionFactory(response(value))).toBe('isolated')
-  expect(() => tirionFactory(response('abstain'))).toThrow(/abstained/)
-  expect(() => tirionFactory(response('leaking'))).toThrow(/shared cart/)
+    expect(tirionChoice(response(value))).toBe('isolated')
+  expect(tirionChoice(response('abstain'))).toBe('abstain')
+  expect(tirionChoice(response('leaking'))).toBe('leaking')
   for (const value of [undefined,null,{},['isolated'],'isolated; test.skip()','do not use isolated',
     'leaking or isolated','isolated\nextra','', 'isolated..','`isolated**'])
-    expect(() => tirionFactory(response(value))).toThrow()
+    expect(() => tirionChoice(response(value))).toThrow()
 })
 
 test('a plausible answer cannot override a failed run or conflicting data', () => {
@@ -33,15 +33,27 @@ test('a plausible answer cannot override a failed run or conflicting data', () =
     {status:0,stdout:'invalid'},response('isolated',{exit_classification:'permission_fail'}),
     response('isolated',{exit_code:1}),response('isolated',{structured_output_error:'invalid'}),
     response('isolated',{structured_output:{factory:'leaking'}}),response('isolated',{outcome:{status:'cancelled'}})])
-    expect(() => tirionFactory(proc)).toThrow()
+    expect(() => tirionChoice(proc)).toThrow()
 })
 
 test('exit one alone does not establish permission refusal or disclose model text', () => {
   const failed = (exit_classification:string) => ({
     ...response('private',{exit_classification}),status:1,stderr:'private'
   })
-  expect(()=>tirionFactory(failed('failure'))).toThrow('Tirion unclassified failure')
-  expect(()=>tirionFactory(failed('permission_fail'))).toThrow('Tirion permission refused')
-  expect(()=>tirionFactory(failed('structured_output_invalid'))).toThrow(/schema/)
-  expect(()=>tirionFactory({status:1,stdout:'',stderr:'out of memory private'})).toThrow('Tirion insufficient memory')
+  expect(()=>tirionChoice(failed('failure'))).toThrow('Tirion unclassified failure')
+  expect(()=>tirionChoice(failed('permission_fail'))).toThrow('Tirion permission refused')
+  expect(()=>tirionChoice(failed('structured_output_invalid'))).toThrow(/schema/)
+  expect(()=>tirionChoice({status:1,stdout:'',stderr:'out of memory private'})).toThrow('Tirion insufficient memory')
+})
+
+test('a no-change decision requires a matching request and a successful explicit label', () => {
+  const request = {mode:'tirion',contract:'factory-word-v3'}
+  const selection = {contract:request.contract,status:0,factory:'leaking'}
+  expect(noChangeChoice(request,selection)).toBe(true)
+  expect(noChangeChoice(request,{...selection,factory:'abstain'})).toBe(true)
+  expect(noChangeChoice(null,selection)).toBe(false)
+  for (const value of [null,{...selection,status:1},{...selection,contract:'unknown'},
+    {...selection,factory:'isolated'},{...selection,factory:'unrecognized'}])
+    expect(noChangeChoice(request,value)).toBe(false)
+  expect(()=>tirionChoice({...response('leaking'),status:1})).toThrow()
 })

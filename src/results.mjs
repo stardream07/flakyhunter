@@ -68,7 +68,7 @@ function label(text) {
   return answer.toLowerCase().replace(/[.]$/,'')
 }
 
-export function tirionFactory(proc) {
+export function tirionChoice(proc) {
   if (proc.error?.code === 'ETIMEDOUT' || proc.status === 143) throw Error('Tirion timeout')
   if (proc.error?.code === 'ENOENT') throw Error('Tirion executable missing')
   if (proc.error || proc.signal) throw Error('Tirion process error')
@@ -82,8 +82,12 @@ export function tirionFactory(proc) {
     throw Error(refusal(proc,result))
   if (result?.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
   if (result.structured_output != null) throw Error('Tirion answer outside choices')
-  const factory = label(result.final_text)
-  if (factory === 'abstain') throw Error('Tirion abstained')
-  if (factory !== 'isolated') throw Error('Tirion kept shared cart')
-  return factory
+  return label(result.final_text)
+}
+
+// A completed no-change choice is final for this batch. Never infer it from an error or missing proposal.
+export function noChangeChoice(request, selection) {
+  return request?.mode === 'tirion' && request.contract === 'factory-word-v3' &&
+    selection?.contract === request.contract && selection.status === 0 &&
+    ['leaking','abstain'].includes(selection.factory)
 }

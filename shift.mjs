@@ -5,6 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import { batchCount, cadence, planOrders, timing, pilotLimit, pilotReady, totals } from './src/schedule.mjs'
 import { preload } from './src/local-model.mjs'
+import { noChangeChoice } from './src/results.mjs'
 import { validateReview } from './src/crew.mjs'
 import { order, allowed } from './src/hunt.mjs'
 
@@ -49,7 +50,12 @@ function collect(index,started,originId) {
   const load = name => read(join('runs',id(index),name+'.json'))
   const report = load('report')
   const decision = live ? load('decision') : null
-  const deferred = live && !validateReview(decision)
+  const approved = live && validateReview(decision)
+  const requested = existsSync(join('runs',id(index),'requested.json'))
+  const selected = existsSync(join('runs',id(index),'selection.json'))
+  const selection = selected ? load('selection') : null
+  const heldByTirion = approved && !originId && requested && noChangeChoice(load('requested'),selection)
+  const deferred = live && (!approved || heldByTirion)
   if (!load('omega').state || deferred !== (report.outcome === 'deferred'))
     throw Error('Inconsistent Omega review')
   const attempts = []
@@ -72,17 +78,21 @@ function collect(index,started,originId) {
   }
   const record = {index,started,ended:stamp(),id:id(index),decision,before:report.before,qualityGate:'pending',attempts}
   if (deferred) {
-    if (report.change || report.after || load('smith').outcome !== 'deferred' ||
-        load('verify').outcome !== 'deferred' || JSON.stringify(report.decision) !== JSON.stringify(decision) ||
-        ['requested.json','selection.json','proposal.json','declined.json','candidate','verify-1.json']
+    if (report.change || report.after || (!approved && (requested || selected)) ||
+        ['smith','verify','report'].some(name=>{
+          const stage = load(name)
+          return stage.outcome !== 'deferred' || JSON.stringify(stage.selection) !== JSON.stringify(selection)
+        }) || JSON.stringify(report.decision) !== JSON.stringify(decision) ||
+        ['proposal.json','declined.json','candidate','verify-1.json']
           .some(name=>existsSync(join('runs',id(index),name))))
       throw Error('Conflicting deferred review evidence')
-    return {...record,outcome:'deferred'}
+    return {...record,outcome:'deferred',selection}
   }
   const verified = attempts.slice(-30)
   const origin = live ? (originId ? 'Tirion reuse' : 'Tirion') : 'preset'
   if (report.change.mode !== origin || report.change.patch !== allowed || report.change.reuse !== originId ||
-      (origin === 'Tirion' && (report.change.selection?.status !== 0 || report.change.selection.factory !== 'isolated')) ||
+      (origin === 'Tirion' ? !requested || selection?.status !== 0 || selection.factory !== 'isolated' ||
+        JSON.stringify(report.change.selection) !== JSON.stringify(selection) : requested || selected) ||
       report.after.suite !== 'passed' || report.after.passed !== 30 || report.after.checks !== 240 ||
       verified.some(t=>t.exitCode!==0) ||
       verified.map(t=>t.seed).sort((a,b)=>a-b).join() !== [...plan[index]].sort((a,b)=>a-b).join())

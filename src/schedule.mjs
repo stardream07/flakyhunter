@@ -60,17 +60,19 @@ function coverPredecessors(pool) {
 export function totals(batches) {
   const verified = batches.filter(b=>b.outcome === 'verified')
   const reviewQueue = batches.filter(b=>b.outcome === 'deferred').map(b=>b.id)
-  const tirionRequests = verified.filter(b=>b.change.mode === 'Tirion').length
+  const tirionRepairs = verified.filter(b=>b.change.mode === 'Tirion').length
+  const tirionHolds = batches.filter(b=>b.outcome === 'deferred' && b.selection)
+    .map(b=>({id:b.id,choice:b.selection.factory}))
   return {
     completed:batches.length,verified:verified.length,deferred:reviewQueue.length,reviewQueue,
     orders:verified.reduce((sum,b)=>sum+b.after.passed,0),
     checks:verified.reduce((sum,b)=>sum+b.after.checks,0),
-    tirionRequests,
+    tirionRequests:tirionRepairs + tirionHolds.length,tirionRepairs,tirionHolds,
     reuseVerified:verified.some(b=>b.change.mode === 'Tirion reuse')
   }
 }
 
 export function pilotReady(batches) {
   const evidence = totals(batches)
-  return evidence.tirionRequests === 1 && evidence.reuseVerified
+  return evidence.tirionRepairs === 1 && evidence.reuseVerified
 }

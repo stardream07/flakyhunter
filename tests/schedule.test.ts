@@ -39,6 +39,18 @@ test('review holds contribute no checks and cannot qualify a live pilot', () => 
   expect(pilotReady([hold,repair,reuse])).toBe(true)
   expect(totals([hold,repair,reuse])).toEqual({
     completed:3,verified:2,deferred:1,reviewQueue:['b00'],orders:60,checks:480,
-    tirionRequests:1,reuseVerified:true
+    tirionRequests:1,tirionRepairs:1,tirionHolds:[],reuseVerified:true
+  })
+})
+
+test('a completed no-change call counts as a request and never a repair', () => {
+  const hold = {id:'b00',outcome:'deferred',selection:{factory:'leaking'}}
+  const repair = {id:'b01',outcome:'verified',change:{mode:'Tirion'},after:{passed:30,checks:240}}
+  const reuse = {...repair,id:'b02',change:{mode:'Tirion reuse'}}
+  expect(pilotReady([hold,reuse])).toBe(false)
+  expect(pilotReady([hold,repair])).toBe(false)
+  expect(pilotReady([hold,repair,reuse])).toBe(true)
+  expect(totals([hold,repair,reuse])).toMatchObject({
+    tirionRequests:2,tirionRepairs:1,tirionHolds:[{id:'b00',choice:'leaking'}],orders:60,checks:480
   })
 })
