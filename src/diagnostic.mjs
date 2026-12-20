@@ -19,6 +19,8 @@ export function category(message) {
     [/context (?:window|length)|too many tokens|context_length/i,'context limit'],
     [/model.*not found|unknown model/i,'model unavailable'],
     [/does not support tools|tool calling.*unsupported/i,'tools unsupported'],
+    [/invalid agent decision/i,'invalid agent response'],
+    [/conflicting deferred/i,'conflicting review evidence'],
     [/agent review inconclusive|missing agent approval/i,'agent abstention'],
     [/proposal outside|rejected proposal/i,'patch rejected'],
     [/Tirion abstained/i,'Tirion abstained'],
@@ -63,15 +65,22 @@ export function describe(read, result) {
   const response = id => state.nodes?.[id]?.content ?? steps.findLast(s=>s.nodeId===id)?.output?.content
   const count = (stage,total,offset) =>
     Array.from({length:total},(_,i)=>read(stage+'-'+(i+offset))).filter(Boolean).length
+  const report = read('report')
+  const deferred = !failed && report?.outcome === 'deferred' && decision?.accepted === false && !requested && !proposed
+  const verified = !failed && report?.after?.suite === 'passed' && report?.after?.checks === 240 &&
+    count('verify',30,1) === 30
+  const reason = deferred ? 'deferred for review' : verified ? 'candidate verified' :
+    decision?.accepted === false && !message ? 'agent abstention' : category(message)
   return {
     [failed ? 'failedStep' : 'lastRecordedStep']:stages.includes(node) ? node : 'unknown',
-    reason:decision?.accepted === false ? 'agent abstention' : category(message),
+    reason,
     scan:count('scout',10,1),replays:count('reproduce',5,0),verified:count('verify',30,1),
     scout:choice(response('diagnose')),smith:choice(response('review')),
     agentApproval:typeof decision?.accepted==='boolean' ? decision.accepted : 'missing',
     tirionRequestMarker:requested,proposalSaved:proposed,
     tirionExit:Number.isInteger(exit) ? exit : null,
     action:requested && !proposed && !declined ? 'Uncertain Tirion outcome. Do not retry.' :
-      'Inspect this batch before starting another run.'
+      deferred ? 'Review the saved decision. No repair attempted.' :
+      verified ? 'Review the candidate report and journal.' : 'Inspect this batch before starting another run.'
   }
 }

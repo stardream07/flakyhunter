@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { observe, tirionFactory } from './results.mjs'
+import { validateReview } from './crew.mjs'
 import { planOrders } from './schedule.mjs'
 import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
 
@@ -118,10 +119,25 @@ function ensureCandidate() {
   for (const f of copied)
     if (readFileSync(join(scratch,f),'utf8') !== source(f)) throw Error('Unexpected change in '+f)
 }
+function checkDeferral() {
+  if (!team || validateReview(read('decision')) || !read('reproduce') || existsSync(scratch) ||
+      readdirSync(dir).some(file=>/^(requested|selection|proposal|declined|verify-\d+)[.-]/.test(file)) ||
+      ['smith','verify'].some(name=>read(name) && read(name).outcome !== 'deferred'))
+    throw Error('Conflicting deferred review evidence')
+}
+
 export async function perform(stage) {
   if (read(stage)) return
   const index = stages.indexOf(stage)
   if (index < 0 || (index && !read(stages[index-1]))) throw Error('Bad stage order')
+  if (team && index >= stages.indexOf('smith') && !validateReview(read('decision'))) {
+    checkDeferral()
+    const verdict = 'Review required. No patch requested, applied or tested.'
+    const summary = stage === 'report' ? {session:read('session'),before:read('scout'),
+      decision:read('decision'),qualityGate:'Not checked'} : {}
+    log(stage,{...summary,outcome:'deferred',verdict})
+    return
+  }
   if (stage === 'scout') {
     const rows = sample.slice(0,10).map((s,i)=>attempt(stage,s,i+1))
     if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
@@ -135,7 +151,6 @@ export async function perform(stage) {
         !evidence(rows) || !solo.pass) throw Error('Not reproducible')
     log(stage,{rows,solo})
   } else if (stage === 'smith') {
-    if (team && read('decision')?.accepted !== true) throw Error('Missing agent approval')
     mkdirSync(scratch,{recursive:true})
     let patch = read('proposal')?.patch
     if (!patch) {
@@ -171,8 +186,13 @@ export async function perform(stage) {
   }
 }
 export function finish() {
-  ensureCandidate()
   const report = read('report')
+  if (report?.outcome === 'deferred') {
+    checkDeferral()
+    console.log(JSON.stringify(report,null,2))
+    return
+  }
+  ensureCandidate()
   const data = [...seeds(10).map(s=>read('scout-'+s)),
     ...seeds(5,0).map(i=>read('reproduce-'+i)),
     ...seeds(30).map(s=>read('verify-'+s))]

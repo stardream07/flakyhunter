@@ -3,9 +3,10 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from '
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
-import { batchCount, cadence, planOrders, timing } from './src/schedule.mjs'
+import { batchCount, cadence, planOrders, timing, pilotLimit, pilotReady, totals } from './src/schedule.mjs'
 import { preload } from './src/local-model.mjs'
-import { order } from './src/hunt.mjs'
+import { validateReview } from './src/crew.mjs'
+import { order, allowed } from './src/hunt.mjs'
 
 const [key,...flags] = process.argv.slice(2)
 if (!key || !/^[a-z0-9][a-z0-9_-]{0,30}$/i.test(key) ||
@@ -13,7 +14,8 @@ if (!key || !/^[a-z0-9][a-z0-9_-]{0,30}$/i.test(key) ||
 const rehearsal = flags.includes('--rehearse')
 const live = flags.includes('--tirion')
 if (!rehearsal && !live) throw Error('A full shift requires --tirion and a configured provider')
-const limit = rehearsal ? 2 : batchCount
+const pilot = live && rehearsal
+const limit = pilot ? pilotLimit : rehearsal ? 2 : batchCount
 if (live && process.env.TIRION_OFFLINE !== '1') throw Error('Shift requires TIRION_OFFLINE=1')
 const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
 const revision = git('rev-parse','HEAD')
@@ -43,52 +45,73 @@ function clean() {
     throw Error('Clean, locked revision required for the whole shift')
 }
 const id = i => key+'-b'+String(i).padStart(2,'0')
-function collect(index,started) {
+function collect(index,started,originId) {
   const load = name => read(join('runs',id(index),name+'.json'))
   const report = load('report')
+  const decision = live ? load('decision') : null
+  const deferred = live && !validateReview(decision)
+  if (!load('omega').state || deferred !== (report.outcome === 'deferred'))
+    throw Error('Inconsistent Omega review')
   const attempts = []
-  for (const [stage,count,offset] of [['scout',10,1],['reproduce',5,0],['verify',30,1]]) {
+  const stages = [['scout',10,1],['reproduce',5,0]]
+  if (!deferred) stages.push(['verify',30,1])
+  for (const [stage,count,offset] of stages) {
     for (let i=offset;i<count+offset;i++) {
       const {name,seed,started,at,checks,exitCode,verdict} = load(stage+'-'+i)
       const names = checks.map(t => t.name)
       const expected = stage === 'reproduce' && i === 4 ? ['price'] : order(seed)
-      if (expected.join() !== names.join() || !started || !at) throw Error('Missing order evidence')
+      const baseline = report.before
+      if (name !== stage+'-'+i || expected.join() !== names.join() || !started || !at ||
+          (stage === 'scout' && seed !== plan[index][i-1]) ||
+          (stage === 'reproduce' && seed !== (i % 2 ? baseline.good : baseline.bad)) ||
+          (stage === 'verify' && checks.some(t=>t.pass !== true)))
+        throw Error('Missing order evidence')
       attempts.push({name,seed,started,at,order:names,exitCode,verdict,
         failures:checks.filter(t=>!t.pass).map(t=>({name:t.name,actual:t.actual,expected:t.expected}))})
     }
   }
+  const record = {index,started,ended:stamp(),id:id(index),decision,before:report.before,qualityGate:'pending',attempts}
+  if (deferred) {
+    if (report.change || report.after || load('smith').outcome !== 'deferred' ||
+        load('verify').outcome !== 'deferred' || JSON.stringify(report.decision) !== JSON.stringify(decision) ||
+        ['requested.json','selection.json','proposal.json','declined.json','candidate','verify-1.json']
+          .some(name=>existsSync(join('runs',id(index),name))))
+      throw Error('Conflicting deferred review evidence')
+    return {...record,outcome:'deferred'}
+  }
   const verified = attempts.slice(-30)
-  const decision = live ? load('decision') : null
-  if (live && !decision.accepted) throw Error('Missing crew decision')
-  const origin = live ? (index ? 'Tirion reuse' : 'Tirion') : 'preset'
-  if (report.change.mode !== origin || report.after.suite !== 'passed' || report.after.checks !== 240 ||
-      !load('omega').state || verified.some(t=>t.exitCode!==0) ||
+  const origin = live ? (originId ? 'Tirion reuse' : 'Tirion') : 'preset'
+  if (report.change.mode !== origin || report.change.patch !== allowed || report.change.reuse !== originId ||
+      (origin === 'Tirion' && (report.change.selection?.status !== 0 || report.change.selection.factory !== 'isolated')) ||
+      report.after.suite !== 'passed' || report.after.passed !== 30 || report.after.checks !== 240 ||
+      verified.some(t=>t.exitCode!==0) ||
       verified.map(t=>t.seed).sort((a,b)=>a-b).join() !== [...plan[index]].sort((a,b)=>a-b).join())
     throw Error('Incomplete or inconsistent Omega evidence')
-  return {index,started,ended:stamp(),id:id(index),decision,before:report.before,change:report.change,
-    after:report.after,qualityGate:'pending',attempts}
+  return {...record,outcome:'verified',change:report.change,after:report.after}
 }
 
+const finished = () => state.batches.length >= limit || (pilot && pilotReady(state.batches))
 clean()
-if (live && state.batches.length < limit) {
+if (live && !finished()) {
   console.log('Loading Qwen locally before the first batch (up to 3 minutes)...')
   const elapsed = await preload()
   console.log('Ollama ready in '+(elapsed/1000).toFixed(1)+' seconds.')
   if (!resumed) state.started = stamp()
 }
-if (resumed && state.batches.length < limit) {
+if (resumed && !finished()) {
   state.interrupted = stamp()
   console.warn('Resuming for recovery only. Use a fresh shift ID for uninterrupted evidence.')
 }
 checkpoint()
-for (let index = state.batches.length; index < limit; index++) {
+for (let index = state.batches.length; !finished(); index++) {
   const due = Math.max(Date.parse(state.started) + index * cadence,
     index ? Date.parse(state.batches.at(-1).started) + cadence : 0)
   if (!rehearsal && due > Date.now()) await wait(due - Date.now())
   clean()
   const args = ['omega.mjs',id(index),'--batch='+index]
   if (rehearsal) args.push('--pilot')
-  if (live) args.push('--team',index ? '--reuse='+id(0) : '--tirion')
+  const originId = state.batches.find(b=>b.change?.mode === 'Tirion')?.id
+  if (live) args.push('--team',originId ? '--reuse='+originId : '--tirion')
   if (!state.active) {
     if (existsSync(join('runs',id(index)))) throw Error('Existing batch without an active checkpoint')
     state.active = {index,started:stamp()}
@@ -103,21 +126,25 @@ for (let index = state.batches.length; index < limit; index++) {
     throw Error('Batch stopped. Review '+id(index)+' before resuming. Never repeat an uncertain model call.')
   }
   clean()
-  state.batches.push(collect(index,state.active.started))
+  state.batches.push(collect(index,state.active.started,originId))
   delete state.active
   checkpoint()
-  console.log(stamp(),'Recorded',id(index))
+  console.log(stamp(),'Recorded',id(index),state.batches.at(-1).outcome)
 }
-if (state.batches.length === limit) {
+if (finished()) {
   const stats = timing(state.batches)
   const summary = {
     ...identity,...stats,started:state.batches[0].started,ended:state.batches.at(-1).ended,
-    completed:limit,orders:limit*30,checks:limit*240,tirionRequests:live?1:0,
+    ...totals(state.batches),pilotPassed:pilot ? pilotReady(state.batches) && !state.interrupted : null,
     baselineFailures:state.batches.reduce((n,b)=>n+b.before.failures,0),
-    eligibleForReview:!rehearsal && !state.interrupted && stats.longEnough,
+    eligibleForReview:!rehearsal && !state.interrupted && stats.longEnough && pilotReady(state.batches),
     candidateGate:'pending',action:'Review the fixture change. Never merge automatically.'
   }
   save(join(dir,'morning.json'),JSON.stringify(summary,null,2)+'\n')
   console.log(summary)
+  if (pilot && !summary.pilotPassed) {
+    console.error('Live pilot incomplete. Need one verified Tirion repair and a verified reuse without interruption.')
+    process.exitCode=1
+  }
   if (!rehearsal && !summary.eligibleForReview) process.exitCode=1
 }

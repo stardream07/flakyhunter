@@ -2,7 +2,7 @@
 
 Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript demo, a coupon survives into the next test, so a ₹100 cart sometimes costs ₹80. The worker reproduces both outcomes, tries one fixture change in a private copy and reruns the suite. A human decides what to do with the diff.
 
-**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The newer agent steps, live repair and overnight runner still need an end-to-end local run. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
+**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's local live pilot advanced to batch two, which requires a verified first Tirion repair. Smith abstained on the second review. Verified reuse and an uninterrupted night remain open. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
 
 ## Windows setup
 
@@ -39,7 +39,7 @@ The Windows launcher checks the local model list directly. A live shift preloads
 | --- | --- |
 | `.\night-windows.ps1 -Mode Rehearse` | Two fast preset batches to exercise the scheduler |
 | `.\night-windows.ps1 -Mode Develop` | Opens local Tirion for development. Start with [the Scout task](docs/scout-task.txt) and review the proposed code |
-| `.\night-windows.ps1 -Mode LiveRehearsal` | Two live batches using local agents and a bounded Tirion proposal |
+| `.\night-windows.ps1 -Mode LiveRehearsal` | Verify a local Tirion proposal and its reuse in two to four batches |
 | `.\night-windows.ps1 -Mode Overnight` | Runs a live rehearsal, then launches a fresh full shift only on success |
 | `.\night-windows.ps1 -Mode Full -RunId night1` | Starts the full schedule directly. With an interrupted ID it resumes for recovery only |
 
@@ -56,11 +56,11 @@ node shift.mjs pilot1 --rehearse --tirion
 if ($LASTEXITCODE -eq 0) { node shift.mjs night1 --tirion }
 ```
 
-A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plus the last batch. Each batch runs ten scan orders, two bad and two good replays, a price-only control, thirty candidate orders and the candidate regression suite. The planner allocates different permutations across all 28 batches. Replays deliberately repeat observed orders. No heartbeat counts as work.
+A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plus the last batch. Each batch runs ten scan orders, two bad and two good replays and a price-only control. Only approved batches run thirty candidate orders and the candidate regression suite. The planner allocates different permutations across all 28 batches. Replays deliberately repeat observed orders. No heartbeat counts as work.
 
 1. Scout sees the observed Vitest order, price and outcome in an Omega agent step. Smith reviews that diagnosis against the replays. Both use the local model. Independent code requires the known coupon dependency and exact numeric assertion.
-2. The first accepted batch asks Tirion to choose `isolated`, `leaking` or `abstain` as a single word. Only `isolated` permits the worker to build `export const fixture = isolated`. Free-form text is never applied. The worker checks the full answer in Tirion’s result JSON. It never extracts a keyword from prose or retries a rejected answer. The worker checks the exact line again before writing it. Later batches reuse that verified proposal after fresh agent reviews. The original fixture, assertions and tests stay intact. The worker stops on abstention, timeout or a mismatch.
-3. Open `runs/<shift>/handover/morning.json` and review `shift.jsonl`. Each batch also has a separate `runs/<shift>-b00/journal.html` and `report.json`, with indices through 27. A restart, short run, large gap or rehearsal cannot qualify as uninterrupted. Inspect for human intervention separately. Keep raw runs private.
+2. The first accepted batch asks Tirion to choose `isolated`, `leaking` or `abstain` as a single word. Only `isolated` permits the worker to build `export const fixture = isolated`. Free-form text is never applied. The worker checks the full answer in Tirion’s result JSON. It never extracts a keyword from prose or retries a rejected answer. The worker checks the exact line again before writing it. Later batches reuse that verified proposal after fresh agent reviews. The original fixture, assertions and tests stay intact. A valid agent decision that withholds approval defers that batch. It makes no Tirion request and applies no change. Malformed responses, timeouts and any Tirion refusal still stop the run. The live pilot needs a verified Tirion repair and a separate verified reuse within four batches. It never repeats a deferred batch.
+3. Open `runs/<shift>/handover/morning.json` and review `shift.jsonl`. Each batch has a `report.json` under `runs/<shift>-b00` through `-b27`. Only verified batches have a repair journal. The `reviewQueue` lists deferred batches. These contribute zero candidate orders and checks. A restart, short run, large gap or rehearsal cannot qualify as uninterrupted. Inspect for human intervention separately. Keep raw runs private.
 
 ## SonarQube Cloud
 
@@ -72,6 +72,6 @@ Use a clean, published main checkout. Set `SONAR_REGION` to `us` for a US projec
 
 Open `index.html` directly for Momo, the sword animation, pause, resume, replay and the rejected skip demonstration. The browser uses a bundled cart implementation. It launches no tools. Use `npm.cmd run dev` for the local Vite server.
 
-ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A successful model repair and primary development with Tirion remain unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
+ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A later single-word pilot reached the second batch, evidence that the first local Tirion choice passed verification. The original first report has not been independently inspected. Primary development with Tirion remains unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
 
 [Hackathon](https://www.wemakedevs.org/hackathons/nightshift) · [Original plan](docs/IMPLEMENTATION_PLAN.md) · [Storyboard](docs/STORYBOARD.md) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion offline mode](https://www.tirioncode.com/docs/local-models/)

@@ -64,7 +64,7 @@ try {
   }
   if ($Mode -eq 'Overnight') {
     $pilot = 'pilot-' + [guid]::NewGuid().ToString('N').Substring(0,16)
-    Write-Host "Testing two live batches in $pilot. Full starts only on success."
+    Write-Host "Testing repair and reuse in $pilot (up to four batches). Full starts only after both verify."
     & node.exe shift.mjs $pilot --rehearse --tirion
     if ($LASTEXITCODE -ne 0) { Stop-HuntShift $pilot }
   }

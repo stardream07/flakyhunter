@@ -34,3 +34,15 @@ test('an old generic decline is not evidence of a permission failure', () => {
   expect(summary('Tirion permission refused').reason).toBe('Tirion permission refused')
   expect(summary('Tirion unclassified failure').reason).toContain('without a recognized reason')
 })
+
+test('a completed deferral and a verified report have distinct next steps', () => {
+  const records = new Map<string,unknown>()
+  const read = (name:string) => records.get(name)
+  records.set('decision',{accepted:false})
+  records.set('report',{outcome:'deferred'})
+  expect(inspectBatch(read).reason).toBe('deferred for review')
+  records.set('decision',{accepted:true})
+  records.set('report',{after:{suite:'passed',checks:240}})
+  for (let i=1;i<=30;i++) records.set('verify-'+i,{})
+  expect(inspectBatch(read).reason).toBe('candidate verified')
+})

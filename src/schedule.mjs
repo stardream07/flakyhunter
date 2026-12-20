@@ -1,6 +1,7 @@
 import { order, seeds } from './hunt.mjs'
 
 export const batchCount = 28
+export const pilotLimit = 4
 export const cadence = 15 * 60_000
 export const minDuration = 6 * 60 * 60_000
 
@@ -8,7 +9,7 @@ export const minDuration = 6 * 60 * 60_000
 export function planOrders(rehearsal = false) {
   const seen = new Set(seeds(30).map(n => order(n).join()))
   let seed = 30
-  const batches = Array.from({length:batchCount + (rehearsal ? 2 : 0)}, () => {
+  const batches = Array.from({length:batchCount + (rehearsal ? pilotLimit : 0)}, () => {
     const batch = []
     while (batch.length < 30) {
       const signature = order(++seed).join()
@@ -54,4 +55,22 @@ function coverPredecessors(pool) {
     selected.push(pool.shift())
   }
   return [...selected,...pool]
+}
+
+export function totals(batches) {
+  const verified = batches.filter(b=>b.outcome === 'verified')
+  const reviewQueue = batches.filter(b=>b.outcome === 'deferred').map(b=>b.id)
+  const tirionRequests = verified.filter(b=>b.change.mode === 'Tirion').length
+  return {
+    completed:batches.length,verified:verified.length,deferred:reviewQueue.length,reviewQueue,
+    orders:verified.reduce((sum,b)=>sum+b.after.passed,0),
+    checks:verified.reduce((sum,b)=>sum+b.after.checks,0),
+    tirionRequests,
+    reuseVerified:verified.some(b=>b.change.mode === 'Tirion reuse')
+  }
+}
+
+export function pilotReady(batches) {
+  const evidence = totals(batches)
+  return evidence.tirionRequests === 1 && evidence.reuseVerified
 }

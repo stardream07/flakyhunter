@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { run, leaking, seeds } from '../src/hunt.mjs'
 import { localModel, preload } from '../src/local-model.mjs'
-import { approved, facts } from '../src/crew.mjs'
+import { approved, facts, reviewDecision, validateReview } from '../src/crew.mjs'
 
 test('repair requires a matching diagnosis and recommendation', () => {
   const diagnosis = '{"decision":"coupon-before-price"}'
@@ -36,4 +36,15 @@ test('preload is loopback only and sends no prompt or evidence', async () => {
   await expect(preload(async()=>Response.json({done:false}))).rejects.toThrow(/confirm/)
   await expect(preload(async()=>{throw new DOMException('expired','TimeoutError')})).rejects.toThrow(/180 seconds/)
   await expect(preload(async()=>Response.json({error:'insufficient memory'},{status:500}))).rejects.toThrow(/allocate memory/)
+})
+
+test('a valid refusal retains both labels and never grants permission', () => {
+  const diagnosis = '{"decision":"coupon-before-price"}'
+  const review = reviewDecision({diagnosis,recommendation:'{"decision":"abstain"}'})
+  expect(review).toEqual({scout:'coupon-before-price',smith:'abstain',accepted:false})
+  expect(validateReview(review)).toBe(false)
+  expect(() => validateReview({...review,accepted:true})).toThrow(/Invalid agent/)
+  for (const recommendation of ['{}','oops','{"decision":"uncertain"}','{"decision":"abstain","extra":true}'])
+    expect(reviewDecision({diagnosis,recommendation})).toBeNull()
+  expect(() => validateReview(null)).toThrow(/Invalid agent/)
 })

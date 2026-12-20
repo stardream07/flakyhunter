@@ -2,6 +2,9 @@ import { agentStep, createOllamaChatProvider } from '@future-agi/omega-core'
 
 import { localModel, reviewTimeoutMs } from './local-model.mjs'
 
+const diagnoses = ['coupon-before-price','price-before-coupon','uncertain']
+const recommendations = ['fresh-cart','abstain']
+
 function reviewer(registry, name, instructions, choices) {
   const model = createOllamaChatProvider({
     ...localModel,id:'local-'+name.toLowerCase(),totalTimeoutMs:reviewTimeoutMs,
@@ -18,11 +21,11 @@ export function createCrew(providers) {
   const scout = reviewer(providers,'Scout',
     'Which order consistently fails the price check? '+
     'Choose uncertain if the replays disagree or price alone fails.',
-    ['coupon-before-price','price-before-coupon','uncertain'])
+    diagnoses)
   const smith = reviewer(providers,'Smith',
-    'Review the diagnosis against the replays. The cart is shared across tests. '+
+    'Review the diagnosis against the replays. The cart is shared. Coupon applies a 20% discount. Fresh-cart resets the discount per test. '+
     'Choose fresh-cart only if the coupon persists and reduces a later price. Otherwise abstain. Never change assertions.',
-    ['fresh-cart','abstain'])
+    recommendations)
   return {
     agents:[scout,smith],
     steps:[
@@ -59,10 +62,25 @@ export function facts(read) {
 function decision(input) {
   try {
     const result = typeof input === 'string' ? JSON.parse(input) : input
-    return result?.decision
+    return result && Object.keys(result).length === 1 ? result.decision : null
   } catch { return null }
 }
 
-export function approved({diagnosis,recommendation}) {
-  return decision(diagnosis) === 'coupon-before-price' && decision(recommendation) === 'fresh-cart'
+export function reviewDecision({diagnosis,recommendation}) {
+  const scout = decision(diagnosis)
+  const smith = decision(recommendation)
+  if (!diagnoses.includes(scout) || !recommendations.includes(smith)) return null
+  return {scout,smith,accepted:scout === 'coupon-before-price' && smith === 'fresh-cart'}
+}
+
+export function approved(input) {
+  return reviewDecision(input)?.accepted === true
+}
+
+export function validateReview(record) {
+  const review = reviewDecision({
+    diagnosis:{decision:record?.scout},recommendation:{decision:record?.smith}
+  })
+  if (!review || review.accepted !== record.accepted) throw Error('Invalid agent decision')
+  return review.accepted
 }

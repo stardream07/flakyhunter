@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime, ProviderRegistry, ToolRegistry,
   defineWorkflow, inputStep, toolStep, outputStep, tool } from '@future-agi/omega-core'
 import { stages, perform, finish, read, write, key, team, runDirectory } from './src/worker.mjs'
-import { createCrew, approved, facts } from './src/crew.mjs'
+import { createCrew, reviewDecision, facts } from './src/crew.mjs'
 
 const registry = new ToolRegistry()
 const providers = new ProviderRegistry()
@@ -25,12 +25,12 @@ for (const stage of stages) {
     annotations:{idempotent:stage !== 'smith'},
     execute:async input => {
       if (review && !read('decision')) {
-        const accepted = approved(input)
-        write('decision',{at:new Date().toISOString(),accepted,
-          scout:accepted?'coupon-before-price':'review required',smith:accepted?'fresh-cart':'abstain'})
+        const decision = reviewDecision(input)
+        if (!decision) throw Error('Invalid agent decision')
+        write('decision',{at:new Date().toISOString(),...decision})
       }
-      if (review && !read('decision')?.accepted) throw Error('Agent review inconclusive. No patch authorized.')
       await perform(stage)
+      if (team && read(stage)?.outcome === 'deferred') return {stage,done:true,outcome:'deferred'}
       if (team && stage === 'reproduce') return {stage,done:true,facts:facts(read)}
       return {stage,done:true}
     }
