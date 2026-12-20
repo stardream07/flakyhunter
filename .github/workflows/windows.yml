@@ -16,12 +16,13 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install tools and run Omega with real Vitest and a preset repair
         shell: powershell
         run: .\setup-windows.ps1 -NoOpen -RunId ci
@@ -31,6 +32,17 @@ jobs:
           $report = Get-Content -Raw runs/ci/report.json | ConvertFrom-Json
           if ($report.before.failures -ne 4 -or $report.after.checks -ne 240 -or !(Test-Path runs/ci/omega.json)) { throw 'Hunt incomplete' }
           npm.cmd list --depth=0
+      - name: Capture generated public registry lock for review
+        if: success() && hashFiles('package-lock.json') != ''
+        shell: pwsh
+        run: |
+          if (!(git ls-files package-lock.json)) {
+            $lock = Get-Content -Raw package-lock.json | ConvertFrom-Json -AsHashtable
+            foreach ($item in $lock.packages.Values) {
+              if ($item.resolved -and !$item.resolved.StartsWith('https://registry.npmjs.org/')) { throw 'Unexpected registry' }
+            }
+            Get-Content package-lock.json | ForEach-Object { Write-Output "LOCK|$_" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-lock
