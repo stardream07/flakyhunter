@@ -12,17 +12,18 @@
     "omega": "node omega.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "gate": "node gate.mjs"
+    "gate": "node gate.mjs",
+    "recovery": "node tools/recover.mjs"
   },
   "dependencies": {
-    "@future-agi/omega-core": "latest",
-    "@future-agi/omega-sdk": "latest",
-    "@future-agi/omega-memory": "latest"
+    "@future-agi/omega-core": "1.8.3",
+    "@future-agi/omega-sdk": "1.8.3",
+    "@future-agi/omega-memory": "1.8.3"
   },
   "devDependencies": {
-    "vite": "^7.1.0",
-    "vitest": "^4.0.0",
-    "typescript": "^5.9.0",
-    "@future-agi/omega": "latest"
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
+    "typescript": "5.9.3",
+    "@future-agi/omega": "1.8.3"
   }
 }

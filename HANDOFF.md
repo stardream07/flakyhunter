@@ -85,3 +85,5 @@ On Windows job 156242057384, Node smoke and four Vitest tests passed. Omega 1.8.
 Scout now reads Vitest assertion outcomes and numeric failure values. Verification starts with the observed bad seed, runs thirty orders and checks the regression suite in the isolated copy. The deterministic schedule reserves 840 distinct orders beyond the demo. Timing tests use synthetic timestamps only in unit tests. No shift has been certified.
 
 All workflows switched to manual dispatch only to protect private-repo minutes. Run the long shift locally with a local model. The owner has not connected SonarQube yet.
+
+Windows job [156243188572](https://github.com/stardream07/flakyhunter/actions/runs/50635337566/job/156243188572) passed the full preset hunt, forcibly killed the Omega process after verify-5, then resumed at verify-6 with byte-identical proposal, patch, and first five verification records. Captured the generated npm lock from the runner, checked registry URLs and integrity fields and pinned direct versions. This run preceded the new reporter and scheduler.
