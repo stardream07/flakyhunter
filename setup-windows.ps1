@@ -66,12 +66,12 @@ Set-Location -LiteralPath $PSScriptRoot
   & tirion.exe --version
   if ($LASTEXITCODE -ne 0) { throw 'Tirion CLI check failed.' }
   Write-Host 'Starting a local Omega + Vitest hunt with a preset repair. No model call.'
-  & npm.cmd run omega -- first
+  & npm.cmd run omega -- $RunId
   if ($LASTEXITCODE -ne 0) { throw 'Omega hunt stopped. Inspect the first error above. Do not delete the runs folder.' }
-  $journal = Join-Path $folder 'runs\first\journal.html'
+  $journal = Join-Path $folder "runs\$RunId\journal.html"
   if (-not (Test-Path -LiteralPath $journal)) { throw 'No journal was created.' }
   Write-Host "First journal: $journal" -ForegroundColor Green
   Write-Host 'Next: tirion.exe, then .\node_modules\.bin\omega.cmd setup, then npm.cmd run omega -- live1 --tirion'
   Write-Host 'SonarQube Cloud pending. Connect the GitHub project and run npm.cmd run gate -- YOUR_PROJECT_KEY.'
-  Invoke-Item -LiteralPath $journal
+  if (-not $NoOpen) { Invoke-Item -LiteralPath $journal }
 }

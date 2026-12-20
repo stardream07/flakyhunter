@@ -52,3 +52,5 @@ jobs:
           path: package-lock.json
           if-no-files-found: error
           retention-days: 3
+      - name: Kill Omega after verification five and resume
+        run: node tools/recover.mjs
