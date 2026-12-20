@@ -73,3 +73,5 @@ The npm dependencies are not locked yet. The adapter uses Omega tool stages with
 The managed Windows launch error reproduced on shell and desktop. The Node bridge also failed to start. A headless Windows Actions job runs setup with a named run ID and checks the preset Omega report and checkpoint. A green job only validates installation and the preset workflow. Check Actions before claiming a result. No credentials are required for this job.
 
 Windows job 156241117742 reached Node 22.24.0 but failed to parse the run ID parameter. Corrected the script and queued a clean retry.
+
+Added a private, read-only Tirion lab using runner-local Ollama. It requests a Scout implementation for review without executing its output and separately tries the restricted Omega repair. Inspect actual job results before crediting either milestone.

@@ -1,0 +1,35 @@
+name: Tirion development lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tirion.yml', 'tools/tirion-lab.sh', 'docs/scout-task.txt']
+permissions:
+  contents: read
+jobs:
+  develop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install local model and Tirion
+        run: bash tools/tirion-lab.sh
+      - name: Ask Tirion to implement Scout for review only
+        run: |
+          mkdir -p "$RUNNER_TEMP/design"
+          cd "$RUNNER_TEMP/design"
+          tirion --mode ask --timeout 540 --prompt "Implement this module. Return JavaScript source only." --prompt-permission-mode fail-on-ask --format result-json < "$GITHUB_WORKSPACE/docs/scout-task.txt" > result.json
+          node -e 'const r = require("./result.json"); console.log("Outcome",r.outcome); if (!r.final_text) process.exit(1); for (const line of r.final_text.slice(0,6000).split("\n")) console.log("Design | "+line.replaceAll("##[",""))'
+      - name: Try a single model-backed Omega hunt
+        if: always() && env.TIRION_SETTINGS_PATH != ''
+        run: |
+          if test -f package-lock.json; then npm ci; else npm install; fi
+          npm run omega -- lab --tirion
+          test -f runs/lab/omega.json
+          test -f runs/lab/report.json
