@@ -77,3 +77,5 @@ Windows job 156241117742 reached Node 22.24.0 but failed to parse the run ID par
 Added a private, read-only Tirion lab using runner-local Ollama. It requests a Scout implementation for review without executing its output and separately tries the restricted Omega repair. Inspect actual job results before crediting either milestone.
 
 Job 156241523659 passed the Node smoke checks. npm 10.9.9 failed in dependency resolution with an internal edgesOut exception. Retrying with explicit legacy peer resolution on install and ci.
+
+Added a SonarQube Cloud check with revision and analysis race detection, HTTP and stale-response tests, and a main-only Actions job. This first probe assumes EU and stardream07_flakyhunter unless repository settings override them. No passing analysis is assumed.

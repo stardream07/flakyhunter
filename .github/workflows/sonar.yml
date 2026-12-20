@@ -1,0 +1,40 @@
+name: SonarQube main verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gate:
+    if: github.ref == 'refs/heads/main' && (vars.SONAR_PROJECT_KEY != '' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[probe-sonar]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify published main against SonarQube Cloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_REGION: ${{ vars.SONAR_REGION || 'eu' }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || 'stardream07_flakyhunter' }}
+        run: |
+          for attempt in {1..12}; do
+            if node gate.mjs > "$RUNNER_TEMP/gate" 2>&1; then
+              cat "$RUNNER_TEMP/gate"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/gate"
+            grep -q 'No matching analysis yet' "$RUNNER_TEMP/gate" || exit 1
+            sleep 15
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonar-main
+          path: runs/main-gate-*.json
+          if-no-files-found: ignore
