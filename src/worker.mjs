@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { observe, tirionChoice, noChangeChoice } from './results.mjs'
+import { checkOrigin } from './origin.mjs'
 import { validateReview } from './crew.mjs'
 import { planOrders } from './schedule.mjs'
 import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
@@ -32,7 +33,7 @@ export function write(name,obj) {
   renameSync(path(name)+'.tmp',path(name))
 }
 const fixture = 'src/fixture.mjs'
-const copied = ['src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+const copied = ['src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
@@ -82,10 +83,8 @@ function attempt(stage, seed, index, only=false) {
 }
 function requestPatch() {
   if (reuse) {
-    const origin = JSON.parse(readFileSync(join(root,'runs',reuse,'report.json'),'utf8'))
-    if (origin.change?.mode !== 'Tirion' || origin.after?.checks !== 240 ||
-        origin.change?.patch !== allowed) throw Error('Unverified patch origin')
-    return origin.change.patch
+    checkOrigin(root,reuse)
+    return allowed
   }
   if (!live) return allowed
   if (read('requested')) throw Error('Interrupted Tirion request. Inspect it before starting a new run.')

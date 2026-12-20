@@ -72,7 +72,12 @@ export function totals(batches) {
   }
 }
 
-export function pilotReady(batches) {
+export function pilotReady(batches,priorRepair = null) {
   const evidence = totals(batches)
+  if (priorRepair) {
+    const verified = batches.filter(b=>b.outcome === 'verified')
+    return evidence.tirionRequests === 0 && new Set(verified.map(b=>b.id)).size >= 2 &&
+      verified.every(b=>b.change.mode === 'Tirion reuse' && b.change.reuse === priorRepair.id)
+  }
   return evidence.tirionRepairs === 1 && evidence.reuseVerified
 }

@@ -1,10 +1,14 @@
 # From a clean checkout after setup-windows.ps1. Uses a local model only.
 param(
   [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Overnight')][string]$Mode = 'Rehearse',
-  [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}$')][string]$RunId = ('night-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}$')][string]$RunId = ('night-' + (Get-Date -Format 'yyyyMMdd-HHmmss')),
+  [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}-b[0-9]{2}$')][string]$VerifiedOrigin
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
+if ($VerifiedOrigin -and $Mode -notin @('LiveRehearsal','Overnight','Full')) {
+  throw 'VerifiedOrigin requires LiveRehearsal, Overnight or Full.'
+}
 if (!(Test-Path -LiteralPath 'node_modules\.bin\omega.cmd')) { throw 'Run .\setup-windows.ps1 first.' }
 $dirty = & git.exe status --porcelain
 if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Start from a clean Git checkout.' }
@@ -89,7 +93,9 @@ try {
       if ($LASTEXITCODE -ne 0) { throw 'Tirion exited unsuccessfully.' }
       return
     }
-    $flags += '--tirion'
+    $repairFlag = '--tirion'
+    if ($VerifiedOrigin) { $repairFlag = "--origin=$VerifiedOrigin" }
+    $flags += $repairFlag
   }
   if ($Mode -in @('Full','Overnight')) {
     try { $previousSleepState = Start-HuntSleepGuard }
@@ -102,8 +108,8 @@ try {
   }
   if ($Mode -eq 'Overnight') {
     $pilot = 'pilot-' + [guid]::NewGuid().ToString('N').Substring(0,16)
-    Write-Host "Testing repair and reuse in $pilot (up to four batches). Full starts only after both verify."
-    & node.exe shift.mjs $pilot --rehearse --tirion
+    Write-Host "Testing two approved batches in $pilot (up to four attempts). Full starts only after both verify."
+    & node.exe shift.mjs $pilot --rehearse $repairFlag
     if ($LASTEXITCODE -ne 0) { Stop-HuntShift $pilot }
   }
   Write-Host "Starting $Mode for $RunId. Keep this terminal open and Windows awake."

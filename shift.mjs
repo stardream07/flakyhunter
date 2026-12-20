@@ -5,15 +5,21 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import { batchCount, cadence, planOrders, timing, pilotLimit, pilotReady, totals } from './src/schedule.mjs'
 import { preload } from './src/local-model.mjs'
+import { checkOrigin } from './src/origin.mjs'
 import { noChangeChoice } from './src/results.mjs'
 import { validateReview } from './src/crew.mjs'
 import { order, allowed } from './src/hunt.mjs'
 
 const [key,...flags] = process.argv.slice(2)
+const origins = flags.filter(f=>f.startsWith('--origin='))
 if (!key || !/^[a-z0-9][a-z0-9_-]{0,30}$/i.test(key) ||
-    flags.some(f => !['--rehearse','--tirion'].includes(f))) throw Error('Choose a shift ID and valid options')
+    origins.length > 1 || (origins.length && flags.includes('--tirion')) ||
+    flags.some(f => !['--rehearse','--tirion',...origins].includes(f))) throw Error('Choose a shift ID and valid options')
 const rehearsal = flags.includes('--rehearse')
-const live = flags.includes('--tirion')
+const priorRepair = origins.length ? checkOrigin('',origins[0].slice(9)) : null
+const live = flags.includes('--tirion') || Boolean(priorRepair)
+if (priorRepair) console.log('Validated earlier Tirion repair',priorRepair.id,
+  'from 30 orders and 240 checks. Running new Omega reviews without new Tirion requests.')
 if (!rehearsal && !live) throw Error('A full shift requires --tirion and a configured provider')
 const pilot = live && rehearsal
 const limit = pilot ? pilotLimit : rehearsal ? 2 : batchCount
@@ -28,7 +34,7 @@ mkdirSync(dir,{recursive:true})
 const read = path => JSON.parse(readFileSync(path,'utf8'))
 const stamp = () => new Date().toISOString()
 const stateFile = join(dir,'state.json')
-const identity = {key,revision,lock,live,rehearsal,node:process.version}
+const identity = {key,revision,lock,live,rehearsal,node:process.version,priorRepair}
 const resumed = existsSync(stateFile)
 const state = resumed ? read(stateFile) : {identity,batches:[],started:stamp()}
 if (JSON.stringify(state.identity) !== JSON.stringify(identity))
@@ -100,7 +106,7 @@ function collect(index,started,originId) {
   return {...record,outcome:'verified',change:report.change,after:report.after}
 }
 
-const finished = () => state.batches.length >= limit || (pilot && pilotReady(state.batches))
+const finished = () => state.batches.length >= limit || (pilot && pilotReady(state.batches,priorRepair))
 clean()
 if (live && !finished()) {
   console.log('Loading Qwen locally before the first batch (up to 3 minutes)...')
@@ -123,7 +129,7 @@ for (let index = state.batches.length; !finished(); index++) {
   clean()
   const args = ['omega.mjs',id(index),'--batch='+index]
   if (rehearsal) args.push('--pilot')
-  const originId = state.batches.find(b=>b.change?.mode === 'Tirion')?.id
+  const originId = priorRepair?.id ?? state.batches.find(b=>b.change?.mode === 'Tirion')?.id
   if (live) args.push('--team',originId ? '--reuse='+originId : '--tirion')
   if (!state.active) {
     if (existsSync(join('runs',id(index)))) throw Error('Existing batch without an active checkpoint')
@@ -150,16 +156,17 @@ if (finished()) {
   const stats = timing(state.batches)
   const summary = {
     ...identity,...stats,started:state.batches[0].started,ended:state.batches.at(-1).ended,
-    ...totals(state.batches),pilotPassed:pilot ? pilotReady(state.batches) && !state.interrupted : null,
+    ...totals(state.batches),pilotPassed:pilot ? pilotReady(state.batches,priorRepair) && !state.interrupted : null,
     baselineFailures:state.batches.reduce((n,b)=>n+b.before.failures,0),
-    eligibleForReview:!rehearsal && !state.interrupted && stats.longEnough && pilotReady(state.batches),
+    eligibleForReview:!rehearsal && !state.interrupted && stats.longEnough && pilotReady(state.batches,priorRepair),
     candidateGate:'pending',action:'Review the fixture change. Never merge automatically.'
   }
   save(join(dir,'morning.json'),JSON.stringify(summary,null,2)+'\n')
   console.log(summary)
   console.log('Saved local summary to',join(dir,'morning.json'))
   if (pilot && !summary.pilotPassed) {
-    console.error('Live pilot incomplete. Need one verified Tirion repair and a verified reuse without interruption.')
+    console.error(priorRepair ? 'Reuse pilot incomplete. Two independently verified batches required.' :
+      'Live pilot incomplete. Need one verified Tirion repair and a verified reuse without interruption.')
     process.exitCode=1
   }
   if (!rehearsal && !summary.eligibleForReview) process.exitCode=1
