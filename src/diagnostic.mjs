@@ -21,6 +21,10 @@ export function category(message) {
     [/does not support tools|tool calling.*unsupported/i,'tools unsupported'],
     [/agent review inconclusive|missing agent approval/i,'agent abstention'],
     [/proposal outside|rejected proposal/i,'patch rejected'],
+    [/Tirion abstained/i,'Tirion abstained'],
+    [/Tirion kept shared cart/i,'Tirion selected the unchanged factory'],
+    [/Tirion schema/i,'Tirion structured answer invalid'],
+    [/Tirion process error/i,'Tirion process error'],
     [/Tirion stopped or denied permission/i,'Tirion CLI error or permission refusal'],
     [/invalid Tirion response/i,'Tirion returned invalid JSON'],
     [/incomplete Tirion result/i,'Tirion result incomplete'],
@@ -42,6 +46,8 @@ export function describe(read, result) {
   const decision = read('decision')
   const requested = Boolean(read('requested'))
   const proposed = Boolean(read('proposal'))
+  const selection = read('selection')
+  const exit = declined?.status ?? selection?.status
   const message = declined?.reason ?? failed?.error ?? failed?.toolResult?.error
   const response = id => state.nodes?.[id]?.content ?? steps.findLast(s=>s.nodeId===id)?.output?.content
   const count = (stage,total,offset) =>
@@ -53,7 +59,7 @@ export function describe(read, result) {
     scout:choice(response('diagnose')),smith:choice(response('review')),
     agentApproval:typeof decision?.accepted==='boolean' ? decision.accepted : 'missing',
     tirionRequestMarker:requested,proposalSaved:proposed,
-    tirionExit:Number.isInteger(declined?.status) ? declined.status : null,
+    tirionExit:Number.isInteger(exit) ? exit : null,
     action:requested && !proposed && !declined ? 'Uncertain Tirion outcome. Do not retry.' :
       'Inspect this batch before starting another run.'
   }

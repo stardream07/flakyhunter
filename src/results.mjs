@@ -24,12 +24,29 @@ export function observe(result, selected, exitCode) {
   return {checks,pass,exitCode,ms:checks.reduce((n,t) => n+t.ms,0)}
 }
 
-export function tirionLine(proc) {
+// The model selects a factory, never executable text. No selection means no edit.
+export const factorySchema = {
+  type:'object',required:['factory'],additionalProperties:false,
+  properties:{factory:{type:'string',enum:['isolated','leaking','abstain']}}
+}
+
+export function tirionFactory(proc) {
   if (proc.error?.code === 'ETIMEDOUT' || proc.status === 143) throw Error('Tirion timeout')
-  if (proc.error || proc.status !== 0) throw Error('Tirion stopped or denied permission')
+  if (proc.error) throw Error('Tirion process error')
   let result
-  try { result = JSON.parse(proc.stdout) } catch { throw Error('Invalid Tirion response') }
-  if (typeof result?.final_text !== 'string' || !result.final_text.trim() ||
-      result.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
-  return result.final_text.trim()
+  try { result = JSON.parse(proc.stdout) } catch {
+    throw Error(proc.status === 0 ? 'Invalid Tirion response' : 'Tirion stopped or denied permission')
+  }
+  if (result?.structured_output_error || result?.exit_classification === 'structured_output_invalid')
+    throw Error('Tirion schema validation failed')
+  if (proc.status !== 0 || (result?.exit_classification != null && result.exit_classification !== 'success'))
+    throw Error('Tirion stopped or denied permission')
+  if (result?.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
+  const data = result.structured_output
+  if (!data || Array.isArray(data) || typeof data !== 'object' ||
+      Object.keys(data).length !== 1 || !Object.hasOwn(data,'factory') ||
+      !factorySchema.properties.factory.enum.includes(data.factory)) throw Error('Tirion schema mismatch')
+  if (data.factory === 'abstain') throw Error('Tirion abstained')
+  if (data.factory !== 'isolated') throw Error('Tirion kept shared cart')
+  return data.factory
 }

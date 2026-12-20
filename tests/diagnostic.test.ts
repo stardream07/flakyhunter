@@ -19,3 +19,10 @@ test('keep uncertain model calls separate from abstention and rejected patches',
   records.set('declined',{reason:'Proposal outside allowed fixture line'})
   expect(inspectBatch(read).reason).toBe('patch rejected')
 })
+
+test('report completed CLI exit zero separately from acceptance of a change', () => {
+  const refused = inspectBatch((name:string)=>name==='declined'?{reason:'Tirion abstained',status:0}:null)
+  expect(refused).toMatchObject({reason:'Tirion abstained',tirionExit:0,proposalSaved:false})
+  const accepted = inspectBatch((name:string)=>name==='selection'?{factory:'isolated',status:0}:null)
+  expect(accepted.tirionExit).toBe(0)
+})

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFil
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { observe, tirionLine } from './results.mjs'
+import { observe, factorySchema, tirionFactory } from './results.mjs'
 import { planOrders } from './schedule.mjs'
 import { cases, order, seeds, evidence, original, allowed, acceptPatch } from './hunt.mjs'
 
@@ -88,23 +88,30 @@ function requestPatch() {
   }
   if (!live) return allowed
   if (read('requested')) throw Error('Interrupted Tirion request. Inspect it before starting a new run.')
-  log('requested',{mode:'tirion'})
+  const {rows,solo} = read('reproduce')
+  const price = row => row.checks.find(c=>c.name==='price').actual
   const prompt = [
-    'Return only a replacement final line for src/fixture.mjs. Do not run tools or edit files.',
-    source(fixture),
-    'leaking shares a single cart. isolated constructs a new one for every test.',
-    'The coupon leaks into the price test. The only available factories are leaking and isolated.',
-    'Reproduction evidence:', JSON.stringify(read('reproduce').rows.map(row=>({
-      order:row.checks.map(c=>c.name),price:row.checks.find(c=>c.name==='price').actual
-    })))
+    'Choose the cart factory that fixes this test order dependency without changing tests.',
+    'Do not run tools or edit files. Return only one JSON object with a single field named factory.',
+    'Choices: isolated creates a fresh cart per test, leaking shares one cart, abstain if uncertain.',
+    'Current fixture:',source(fixture),
+    'Expected price 10000. Price alone: '+price(solo)+'. Replays:',
+    ...rows.map(row=>row.checks.map(c=>c.name).join(' > ')+' gives price '+price(row))
   ].join('\n')
-  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',['--mode','ask','--timeout','600','--prompt','Return exactly the corrected JavaScript export line. No Markdown or explanation.','--format','result-json','--prompt-permission-mode','fail-on-ask'],
+  const args = ['--mode','ask','--timeout','600','--prompt','-','--format','result-json',
+    '--output-schema',JSON.stringify(factorySchema),'--output-schema-retries','0',
+    '--prompt-permission-mode','fail-on-ask']
+  log('requested',{mode:'tirion',contract:'factory-v1'})
+  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
     {cwd:scratch,input:prompt,encoding:'utf8',timeout:615000})
-  try { return tirionLine(proc) }
+  let factory
+  try { factory = tirionFactory(proc) }
   catch (error) {
     log('declined',{reason:error.message,status:proc.status})
     throw error
   }
+  log('selection',{factory,status:proc.status,contract:'factory-v1'})
+  return 'export const fixture = '+factory
 }
 function ensureCandidate() {
   if (read('smith')?.patch !== allowed || readFileSync(join(scratch,fixture),'utf8') !== validSource)
@@ -145,7 +152,8 @@ export async function perform(stage) {
     for (const d of ['src','fixture','tests']) mkdirSync(join(scratch,d),{recursive:true})
     for (const f of copied) copyFileSync(join(root,f),join(scratch,f))
     writeFileSync(join(scratch,fixture),source(fixture).replace(original,patch))
-    log(stage,{patch,mode:live?'Tirion':reuse?'Tirion reuse':'preset',reuse,before:original})
+    log(stage,{patch,mode:live?'Tirion':reuse?'Tirion reuse':'preset',reuse,before:original,
+      selection:live ? read('selection') : undefined})
   } else if (stage === 'verify') {
     ensureCandidate()
     const first = read('scout').bad
