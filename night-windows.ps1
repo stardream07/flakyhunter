@@ -1,6 +1,6 @@
 # From a clean checkout after setup-windows.ps1. Uses a local model only.
 param(
-  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop')][string]$Mode = 'Rehearse',
+  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Overnight')][string]$Mode = 'Rehearse',
   [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}$')][string]$RunId = ('night-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
 $ErrorActionPreference = 'Stop'
@@ -14,7 +14,7 @@ $originalSettings = $env:TIRION_SETTINGS_PATH
 $originalHost = $env:OLLAMA_HOST
 try {
   $flags = @()
-  if ($Mode -ne 'Full') { $flags += '--rehearse' }
+  if ($Mode -notin @('Full','Overnight')) { $flags += '--rehearse' }
   if ($Mode -ne 'Rehearse') {
     $env:Path = "$env:LOCALAPPDATA\Programs\tirion;$env:LOCALAPPDATA\Programs\Ollama;$env:Path"
     $env:TIRION_OFFLINE = '1'
@@ -34,6 +34,12 @@ try {
       return
     }
     $flags += '--tirion'
+  }
+  if ($Mode -eq 'Overnight') {
+    $pilot = 'pilot-' + [guid]::NewGuid().ToString('N').Substring(0,16)
+    Write-Host "Testing two live batches in $pilot. Full starts only on success."
+    & node.exe shift.mjs $pilot --rehearse --tirion
+    if ($LASTEXITCODE -ne 0) { throw "Live rehearsal failed. Inspect runs\$pilot and its batches. Full shift not started." }
   }
   Write-Host "Starting $Mode for $RunId. Keep this terminal open and Windows awake."
   & node.exe shift.mjs $RunId @flags

@@ -7,6 +7,8 @@ jobs:
   develop:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      TIRION_OFFLINE: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,7 +28,7 @@ jobs:
       - name: Try a single model-backed Omega hunt
         if: always() && env.TIRION_SETTINGS_PATH != ''
         run: |
-          if test -f package-lock.json; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
+          npm ci --legacy-peer-deps
           npm run omega -- lab --tirion
           test -f runs/lab/omega.json
           test -f runs/lab/report.json

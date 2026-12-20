@@ -5,10 +5,10 @@ export const cadence = 15 * 60_000
 export const minDuration = 6 * 60 * 60_000
 
 // A different seed can still produce a duplicate permutation.
-export function planOrders() {
+export function planOrders(rehearsal = false) {
   const seen = new Set(seeds(30).map(n => order(n).join()))
   let seed = 30
-  return Array.from({length:batchCount}, () => {
+  const batches = Array.from({length:batchCount + (rehearsal ? 2 : 0)}, () => {
     const batch = []
     while (batch.length < 30) {
       const signature = order(++seed).join()
@@ -19,6 +19,7 @@ export function planOrders() {
     }
     return coverPredecessors(batch)
   })
+  return rehearsal ? batches.slice(batchCount) : batches
 }
 
 export function timing(batches) {

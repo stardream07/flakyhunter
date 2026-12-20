@@ -12,6 +12,11 @@ test('each night exercises 840 different orders outside the demo', () => {
     expect(evidence(batch.slice(0,10).map(seed => run(seed)))).toBe(true)
   }
   expect(seen.size).toBe(870)
+  for (const batch of planOrders(true)) {
+    for (const seed of batch) seen.add(order(seed).join())
+    expect(evidence(batch.slice(0,10).map(seed => run(seed)))).toBe(true)
+  }
+  expect(seen.size).toBe(930)
 })
 test('short rehearsals, gaps and reversals cannot meet the timing threshold', () => {
   const batches = Array.from({length:batchCount},(_,index) => ({

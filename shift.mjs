@@ -18,7 +18,7 @@ const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
 const revision = git('rev-parse','HEAD')
 const digest = () => createHash('sha256').update(readFileSync('package-lock.json')).digest('hex')
 const lock = digest()
-const plan = planOrders()
+const plan = planOrders(rehearsal)
 const dir = join('runs',key,'handover')
 mkdirSync(dir,{recursive:true})
 const read = path => JSON.parse(readFileSync(path,'utf8'))
@@ -80,6 +80,7 @@ for (let index = state.batches.length; index < limit; index++) {
   if (!rehearsal && due > Date.now()) await wait(due - Date.now())
   clean()
   const args = ['omega.mjs',id(index),'--batch='+index]
+  if (rehearsal) args.push('--pilot')
   if (live) args.push('--team',index ? '--reuse='+id(0) : '--tirion')
   if (!state.active) {
     if (existsSync(join('runs',id(index)))) throw Error('Existing batch without an active checkpoint')

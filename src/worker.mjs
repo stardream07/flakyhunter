@@ -12,10 +12,11 @@ export const key = process.argv[2] || 'first'
 if (!/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(key)) throw Error('Choose a simple run ID')
 const live = process.argv.includes('--tirion')
 export const team = process.argv.includes('--team')
-if (team && process.env.TIRION_OFFLINE !== '1') throw Error('Team mode requires a local model')
+if ((team || live) && process.env.TIRION_OFFLINE !== '1') throw Error('Use night-windows.ps1 with a local model')
 const batchArg = process.argv.slice(3).find(arg => arg.startsWith('--batch='))
 const batch = batchArg ? Number(batchArg.slice(8)) : null
-const sample = batch === null ? seeds(30) : planOrders()[batch]
+const pilot = process.argv.includes('--pilot')
+const sample = batch === null ? seeds(30) : planOrders(pilot)[batch]
 if (!sample) throw Error('Unknown batch')
 const reuse = process.argv.slice(3).find(arg => arg.startsWith('--reuse='))?.slice(8)
 if (reuse && (live || !/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(reuse))) throw Error('Invalid patch origin')
@@ -34,7 +35,7 @@ const copied = ['src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
 const source = f => readFileSync(join(root,f),'utf8')
-const version = createHash('sha256').update(JSON.stringify([process.version,team,live,batch,reuse,process.argv[1],...sources.map(source)])).digest('hex')
+const version = createHash('sha256').update(JSON.stringify([process.version,team,live,pilot,batch,reuse,process.argv[1],...sources.map(source)])).digest('hex')
 if (read('session') && read('session').version !== version) throw Error('Inputs changed. Start another run ID.')
 if (!read('session')) write('session',{key,version,team,live,batch,reuse,started:new Date().toISOString()})
 export const stages = ['scout','reproduce','smith','verify','report']
