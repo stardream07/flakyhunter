@@ -21,6 +21,7 @@ if (!sample) throw Error('Unknown batch')
 const reuse = process.argv.slice(3).find(arg => arg.startsWith('--reuse='))?.slice(8)
 if (reuse && (live || !/^[a-z0-9][a-z0-9_-]{0,45}$/i.test(reuse))) throw Error('Invalid patch origin')
 const dir = join(root,'runs',key)
+export const runDirectory = dir
 const scratch = join(dir,'candidate')
 const path = name => join(dir,name+'.json')
 mkdirSync(dir,{recursive:true})

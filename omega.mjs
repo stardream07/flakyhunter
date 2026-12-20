@@ -1,7 +1,8 @@
 // Omega cookbook 39. Tool-only for the preset demonstration, model steps for offline shifts.
-import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry,
+import { join } from 'node:path'
+import { AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime, ProviderRegistry, ToolRegistry,
   defineWorkflow, inputStep, toolStep, outputStep, tool } from '@future-agi/omega-core'
-import { stages, perform, finish, read, write, key, team } from './src/worker.mjs'
+import { stages, perform, finish, read, write, key, team, runDirectory } from './src/worker.mjs'
 import { createCrew, approved, facts } from './src/crew.mjs'
 
 const registry = new ToolRegistry()
@@ -19,6 +20,8 @@ for (const stage of stages) {
   }
   registry.register(tool({
     name:stage,description:'Run Flakehunter stage '+stage,inputSchema,
+    // Test stages resume via persisted attempts. Never repeat an uncertain model request.
+    annotations:{idempotent:stage !== 'smith'},
     execute:async input => {
       if (review && !read('decision')) {
         const accepted = approved(input)
@@ -36,7 +39,11 @@ for (const stage of stages) {
 steps.push(outputStep('final',{inputFrom:'nodes.report.content'}))
 const workflow = defineWorkflow({id:'flakehunter',name:'Flakehunter',steps}).workflow
 const runtime = new OmegaRuntime({tools:registry,providers})
-const runner = new AgentWorkflowRunner({runtime,agents:crew.agents,onEvent(event) {
+const journal = {
+  store:new FileOmegaDurableTaskJournalStore(join(runDirectory,'omega-tools.jsonl')),
+  runId:key
+}
+const runner = new AgentWorkflowRunner({runtime,journal,agents:crew.agents,onEvent(event) {
   if (event.kind === 'workflow.checkpointed') write('omega',event.checkpoint)
 }})
 const checkpoint = read('omega')

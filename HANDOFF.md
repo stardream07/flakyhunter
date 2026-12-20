@@ -53,3 +53,9 @@ The reporter, preset candidate suite and recovery passed on Windows at f71bd79 (
 Overnight mode chains a fresh live rehearsal into a local full run only when the rehearsal succeeds. Its 60 order permutations are disjoint from the demo and full shift. All model-backed worker entry points require Tirion offline mode. Verified 930 distinct order permutations and matching baseline evidence in JavaScript; this is a planner check, not a timed run.
 
 Recorded the Windows test and recovery timestamps in docs/evidence and updated the setup and submission checklist. The latest code still needs a Windows run after the final changes.
+
+## Local Windows milestone · 20 December
+
+The owner's PowerShell screenshot confirms a successful preset setup run. Seed 1 failed, seed 2 passed, four scan orders failed, all thirty verification orders passed (240 checks), the regression suite passed and the HTML journal was written. SonarQube was unchecked. No live model or overnight execution is inferred. The managed shell still cannot start programs, although the owner's own PowerShell works.
+
+That run emitted OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT. Configured a per-run Omega file journal in addition to the per-attempt JSON records. Smith must stop for review on uncertain execution. Extended the forced-restart check to assert the journal exists, its lineage is preserved and the warning is absent. Run npm.cmd run recovery after pulling to verify these changes locally. Existing completed HTML journals remain usable. Start new hunts with fresh IDs.

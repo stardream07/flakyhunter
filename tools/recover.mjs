@@ -18,6 +18,7 @@ function invoke(extra) {
   const result = spawnSync(process.execPath,[...extra,'omega.mjs',id],
     {encoding:'utf8',timeout:180000})
   if (result.error) throw result.error
+  assert.doesNotMatch(result.stderr,/OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT/)
   console.log(result.stdout)
   return result
 }
@@ -27,9 +28,12 @@ assert.ok(!existsSync(path('verify-6.json')))
 const frozen = ['omega.json','proposal.json','smith.json','candidate/src/fixture.mjs',
   ...Array.from({length:5},(_,i) => 'verify-'+(i+1)+'.json')]
 const saved = new Map(frozen.map(name => [name,bytes(name)]))
-assert.ok(JSON.parse(saved.get('omega.json')).state)
+const lineage = JSON.parse(saved.get('omega.json')).state.toolJournalRunId
+assert.ok(lineage,'Missing Omega journal lineage')
+assert.ok(bytes('omega-tools.jsonl').trim(),'Missing durable tool entries')
 const resumed = invoke([])
 assert.equal(resumed.status,0,resumed.stderr)
+assert.equal(JSON.parse(bytes('omega.json')).state.toolJournalRunId,lineage)
 for (const [name,content] of saved) {
   if (name !== 'omega.json') assert.equal(bytes(name),content)
 }
