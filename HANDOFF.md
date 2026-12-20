@@ -75,3 +75,5 @@ The managed Windows launch error reproduced on shell and desktop. The Node bridg
 Windows job 156241117742 reached Node 22.24.0 but failed to parse the run ID parameter. Corrected the script and queued a clean retry.
 
 Added a private, read-only Tirion lab using runner-local Ollama. It requests a Scout implementation for review without executing its output and separately tries the restricted Omega repair. Inspect actual job results before crediting either milestone.
+
+Job 156241523659 passed the Node smoke checks. npm 10.9.9 failed in dependency resolution with an internal edgesOut exception. Retrying with explicit legacy peer resolution on install and ci.

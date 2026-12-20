@@ -31,7 +31,7 @@ jobs:
         run: |
           $report = Get-Content -Raw runs/ci/report.json | ConvertFrom-Json
           if ($report.before.failures -ne 4 -or $report.after.checks -ne 240 -or !(Test-Path runs/ci/omega.json)) { throw 'Hunt incomplete' }
-          npm.cmd list --depth=0
+          npm.cmd list --depth=0 --legacy-peer-deps
       - name: Capture generated public registry lock for review
         if: success() && hashFiles('package-lock.json') != ''
         shell: pwsh
@@ -41,7 +41,10 @@ jobs:
             foreach ($item in $lock.packages.Values) {
               if ($item.resolved -and !$item.resolved.StartsWith('https://registry.npmjs.org/')) { throw 'Unexpected registry' }
             }
-            Get-Content package-lock.json | ForEach-Object { Write-Output "LOCK|$_" }
+            $json = $lock | ConvertTo-Json -Compress -Depth 100
+            for ($i = 0; $i -lt $json.Length; $i += 3000) {
+              Write-Output ('LOCK|' + $json.Substring($i, [Math]::Min(3000, $json.Length - $i)))
+            }
           }
       - uses: actions/upload-artifact@v4
         with:

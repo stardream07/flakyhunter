@@ -40,9 +40,9 @@ Set-Location -LiteralPath $PSScriptRoot
   if (-not (Find-HuntProgram 'git.exe')) { throw 'Git missing. Reopen PowerShell after installing Git.' }
   if (-not (Find-HuntProgram 'npm.cmd')) { throw 'npm.cmd missing. Repair the Node installation.' }
   if (Test-Path -LiteralPath (Join-Path $folder 'package-lock.json')) {
-    & npm.cmd ci --no-fund --no-audit
+    & npm.cmd ci --no-fund --no-audit --legacy-peer-deps
   } else {
-    & npm.cmd install --no-fund --no-audit
+    & npm.cmd install --no-fund --no-audit --legacy-peer-deps
   }
   if ($LASTEXITCODE -ne 0) { throw 'npm install failed. Check the first npm error above.' }
   & npm.cmd test
