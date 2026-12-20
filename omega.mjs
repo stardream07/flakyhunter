@@ -39,12 +39,15 @@ for (const stage of stages) {
 }
 steps.push(outputStep('final',{inputFrom:'nodes.report.content'}))
 const workflow = defineWorkflow({id:'flakehunter',name:'Flakehunter',steps}).workflow
-const runtime = new OmegaRuntime({tools:registry,providers})
+const runtime = new OmegaRuntime({tools:registry,providers,modelRetry:false})
 const journal = {
   store:new FileOmegaDurableTaskJournalStore(join(runDirectory,'omega-tools.jsonl')),
   runId:key
 }
 const runner = new AgentWorkflowRunner({runtime,journal,agents:crew.agents,onEvent(event) {
+  if (team && event.kind === 'workflow.step.started' && event.nodeKind === 'agent') {
+    console.log(new Date().toISOString(),event.nodeId,'Local model running (up to 4 minutes)')
+  }
   if (event.kind === 'workflow.checkpointed') write('omega',event.checkpoint)
 }})
 const checkpoint = read('omega')

@@ -33,7 +33,7 @@ The legacy peer option avoids an npm 10.9.9 resolver exception. The recovery com
 
 Install and start [Ollama for Windows](https://ollama.com/download/windows). Keep the computer plugged in and awake with the terminal open. The live modes download the local Qwen 2.5 Coder 3B model if missing, about 1.9 GB in our test. The scripts use Tirion offline mode and loopback Ollama, without an API key. No GitHub Actions job runs on push.
 
-The Windows launcher checks the local model list directly. A telemetry warning from `tirion doctor` can appear even when both network checks pass. The actual repair still requires a successful Tirion exit, a completed result and the exact allowed change.
+The Windows launcher checks the local model list directly. A live shift preloads Qwen on loopback before the first batch. The initial load has three minutes and each Omega reviewer has four minutes. PowerShell shows when each step starts. If a batch times out, run `node tools/inspect.mjs BATCH_ID` with the printed batch name before retrying. A telemetry warning from `tirion doctor` can appear even when both network checks pass. The actual repair still requires a successful Tirion exit, a completed result and the exact allowed change.
 
 | Command in PowerShell | What it does |
 | --- | --- |

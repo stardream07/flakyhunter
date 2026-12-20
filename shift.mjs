@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import { batchCount, cadence, planOrders, timing } from './src/schedule.mjs'
+import { preload } from './src/local-model.mjs'
 import { order } from './src/hunt.mjs'
 
 const [key,...flags] = process.argv.slice(2)
@@ -69,6 +70,12 @@ function collect(index,started) {
 }
 
 clean()
+if (live && state.batches.length < limit) {
+  console.log('Loading Qwen locally before the first batch (up to 3 minutes)...')
+  const elapsed = await preload()
+  console.log('Ollama ready in '+(elapsed/1000).toFixed(1)+' seconds.')
+  if (!resumed) state.started = stamp()
+}
 if (resumed && state.batches.length < limit) {
   state.interrupted = stamp()
   console.warn('Resuming for recovery only. Use a fresh shift ID for uninterrupted evidence.')
@@ -88,7 +95,8 @@ for (let index = state.batches.length; index < limit; index++) {
     checkpoint()
   }
   if (state.active.index !== index) throw Error('Unexpected active checkpoint')
-  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:1100000})
+  // Two 4-minute reviews, a 10-minute CLI request and time for the Vitest processes.
+  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:live ? 1_320_000 : 1_100_000})
   if (job.status !== 0) {
     state.interrupted = stamp()
     checkpoint()

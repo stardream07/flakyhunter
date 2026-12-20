@@ -1,10 +1,11 @@
 import { agentStep, createOllamaChatProvider } from '@future-agi/omega-core'
 
+import { localModel, reviewTimeoutMs } from './local-model.mjs'
+
 function reviewer(registry, name, instructions, choices) {
   const model = createOllamaChatProvider({
-    id:'local-'+name.toLowerCase(), model:'qwen2.5-coder:3b',
-    baseUrl:'http://127.0.0.1:11434', numCtx:4096, totalTimeoutMs:90000,
-    options:{temperature:0,num_predict:64},
+    ...localModel,id:'local-'+name.toLowerCase(),totalTimeoutMs:reviewTimeoutMs,
+    options:{temperature:0,num_predict:32},
     format:{type:'object',required:['decision'],additionalProperties:false,
       properties:{decision:{type:'string',enum:choices}}}
   })
@@ -15,8 +16,8 @@ function reviewer(registry, name, instructions, choices) {
 
 export function createCrew(providers) {
   const scout = reviewer(providers,'Scout',
-    'Identify the condition behind the failing price test from actual Vitest evidence. '+
-    'Classify only if the failure consistently follows the same ordering and price passes alone.',
+    'Which order consistently fails the price check? '+
+    'Choose uncertain if the replays disagree or price alone fails.',
     ['coupon-before-price','price-before-coupon','uncertain'])
   const smith = reviewer(providers,'Smith',
     'Review the diagnosis against the replays. The cart is shared across tests. '+
@@ -31,14 +32,28 @@ export function createCrew(providers) {
   }
 }
 
+// Preserve every raw observation on disk. Group only identical order/price outcomes for the model.
+function summarize(rows) {
+  const groups = new Map()
+  for (const row of rows) {
+    const names = row.checks.map(test => test.name)
+    const price = names.indexOf('price')
+    const coupon = names.indexOf('coupon')
+    if (price < 0 || coupon < 0) throw Error('Missing price or coupon evidence')
+    const order = coupon < price ? 'coupon-before-price' : 'price-before-coupon'
+    const key = order+' price='+row.checks[price].actual+' '+(row.pass?'pass':'fail')
+    groups.set(key,(groups.get(key) ?? 0)+1)
+  }
+  return [...groups].map(([key,count])=>count+'x '+key).join(', ')
+}
+
 export function facts(read) {
-  const summarize = row => ({
-    seed:row.seed,order:row.checks.map(t=>t.name).join(' > '),
-    price:row.checks.find(t=>t.name==='price').actual,pass:row.pass
-  })
   const {rows,solo} = read('reproduce')
-  return JSON.stringify({expected:10000,scan:Array.from({length:10},(_,i)=>summarize(read('scout-'+(i+1)))),
-    replays:rows.map(summarize),alone:summarize(solo)})
+  const scan = Array.from({length:10},(_,i)=>read('scout-'+(i+1)))
+  const price = solo.checks.find(t=>t.name==='price')
+  if (!price || solo.checks.length !== 1 || rows.length !== 4) throw Error('Incomplete replay evidence')
+  return 'Expected price='+price.expected+'. Scan: '+summarize(scan)+
+    '. Replays: '+summarize(rows)+'. Price alone='+price.actual+' '+(price.pass?'pass':'fail')+'.'
 }
 
 function decision(input) {

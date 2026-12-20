@@ -70,3 +70,9 @@ The owner's screenshot shows that Tirion reported offline mode and a successful 
 ## Live rehearsal diagnostics
 
 The owner's next local run reached Omega and stopped inside the first batch. The outer shift error omitted the underlying failure. Use `node tools/inspect.mjs BATCH_ID` from the project root to read an existing batch without launching Omega, Tirion, Ollama or tests. The inspector reports the recorded stage, categorized failure, counts, decisions and request markers only. A requested repair with no proposal or decline needs manual reconciliation before another call. No completed live rehearsal is claimed.
+
+## Local Scout timeout · 20 December
+
+The Windows inspector reported a timeout at diagnose after ten scans and five replays. No agent decision, Tirion request marker, proposal or verification was recorded. Preserve the original run. The live runner now loads the model before starting the batch clock, allows 180 seconds for loading and 240 seconds per agent request, and disables automatic model retries. The model prompt groups matching order and price observations. All individual orders remain on disk.
+
+The JavaScript check confirmed accurate counts for the demo, two pilot batches and 28 full batches. Preload success, memory, offline and timeout checks used simulated responses. The managed Windows process launcher remains unavailable. A fresh LiveRehearsal is required to verify real local latency.
