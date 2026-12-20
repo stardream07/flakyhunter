@@ -66,3 +66,8 @@ npm.cmd run gate -- YOUR_PROJECT_KEY
 ## Known integration risks
 
 The npm dependencies are not locked yet. The adapter uses Omega tool stages without a model provider and needs validation against the installed version. JSON reporter order, Tirion output, Cloud API response shape and PowerShell installer behavior all require real checks. A failed CLI request with a requested.json marker must be reconciled manually before repeating. Do not use an untrusted repository. Keep the demo fixture and all candidate copies isolated. The UI currently supports recorded local replays and in-browser runs, not real-time remote updates.
+
+
+## Windows verification follow-up
+
+The managed Windows launch error reproduced on shell and desktop. The Node bridge also failed to start. A headless Windows Actions job runs setup with a named run ID and checks the preset Omega report and checkpoint. A green job only validates installation and the preset workflow. Check Actions before claiming a result. No credentials are required for this job.
