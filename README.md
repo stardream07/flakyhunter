@@ -33,6 +33,8 @@ The legacy peer option avoids an npm 10.9.9 resolver exception. The recovery com
 
 Install and start [Ollama for Windows](https://ollama.com/download/windows). Keep the computer plugged in and awake with the terminal open. The live modes download the local Qwen 2.5 Coder 3B model if missing, about 1.9 GB in our test. The scripts use Tirion offline mode and loopback Ollama, without an API key. No GitHub Actions job runs on push.
 
+The Windows launcher checks the local model list directly. A telemetry warning from `tirion doctor` can appear even when both network checks pass. The actual repair still requires a successful Tirion exit, a completed result and the exact allowed change.
+
 | Command in PowerShell | What it does |
 | --- | --- |
 | `.\night-windows.ps1 -Mode Rehearse` | Two fast preset batches to exercise the scheduler |
@@ -45,10 +47,11 @@ If PowerShell scripts are blocked and the prerequisites and model are already in
 
 ```powershell
 $env:TIRION_OFFLINE = '1'
+$env:TIRION_DISABLE_TELEMETRY = '1'
 $env:TIRION_SETTINGS_PATH = (Resolve-Path .\tools\local.toml).Path
 $env:OLLAMA_HOST = '127.0.0.1:11434'
 ollama.exe pull qwen2.5-coder:3b
-tirion.exe doctor --only network
+if ($LASTEXITCODE -ne 0) { throw 'Ollama pull failed.' }
 node shift.mjs pilot1 --rehearse --tirion
 if ($LASTEXITCODE -eq 0) { node shift.mjs night1 --tirion }
 ```

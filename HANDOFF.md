@@ -62,3 +62,7 @@ The owner's PowerShell screenshot confirms a successful preset setup run. Seed 1
 That run emitted OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT. Configured a per-run Omega file journal in addition to the per-attempt JSON records. Smith must stop for review on uncertain execution. Extended the forced-restart check to assert the journal exists, its lineage is preserved and the warning is absent. The owner subsequently reported a successful local recovery test. The screenshot does not show a Git SHA. Existing completed HTML journals remain usable. Start new hunts with fresh IDs.
 
 The local recovery report ran from 15:01:00.611 to 15:01:38.100 UTC on 20 December 2026. Four orders failed before the preset fix. The final message confirmed the restart at verification six. SonarQube was unchecked. This short crash test is separate from uninterrupted shift evidence.
+
+## Windows live rehearsal preflight · 20 December
+
+The owner's screenshot shows that Tirion reported offline mode and a successful local Ollama connection. A telemetry sender error caused the launcher to stop before the first batch. No repair was requested by that invocation. The launcher now checks the local CLI, settings file and Ollama model list directly, rechecks after a download, and explicitly disables Tirion telemetry for the session. The worker still rejects nonzero CLI exits. The updated launcher needs a local LiveRehearsal run.

@@ -10,6 +10,7 @@ $dirty = & git.exe status --porcelain
 if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Start from a clean Git checkout.' }
 $originalPath = $env:Path
 $originalOffline = $env:TIRION_OFFLINE
+$originalTelemetry = $env:TIRION_DISABLE_TELEMETRY
 $originalSettings = $env:TIRION_SETTINGS_PATH
 $originalHost = $env:OLLAMA_HOST
 try {
@@ -18,16 +19,30 @@ try {
   if ($Mode -ne 'Rehearse') {
     $env:Path = "$env:LOCALAPPDATA\Programs\tirion;$env:LOCALAPPDATA\Programs\Ollama;$env:Path"
     $env:TIRION_OFFLINE = '1'
+    $env:TIRION_DISABLE_TELEMETRY = '1'
     $env:TIRION_SETTINGS_PATH = Join-Path $PSScriptRoot 'tools\local.toml'
     $env:OLLAMA_HOST = '127.0.0.1:11434'
     if (!(Get-Command ollama.exe -ErrorAction SilentlyContinue)) { throw 'Install Ollama for Windows from https://ollama.com/download/windows and start it.' }
-    $models = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
-    if ($models.models.name -notcontains 'qwen2.5-coder:3b') {
+    if (!(Get-Command tirion.exe -CommandType Application -ErrorAction SilentlyContinue)) { throw 'Tirion CLI missing. Run .\setup-windows.ps1 first.' }
+    if (!(Test-Path -LiteralPath $env:TIRION_SETTINGS_PATH -PathType Leaf)) { throw 'Missing tools\local.toml. Check your local checkout.' }
+
+    # A telemetry sender failure can make doctor exit nonzero even when both network checks pass.
+    # Check the loopback service directly. The actual Tirion request still has to succeed.
+    function Test-HuntLocalModel {
+      try {
+        $catalog = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10 -MaximumRedirection 0
+      } catch {
+        throw 'Cannot reach Ollama on 127.0.0.1:11434. Start Ollama and retry.'
+      }
+      if ($null -eq $catalog.models) { throw 'Ollama returned an invalid model list.' }
+      return ($catalog.models.name -contains 'qwen2.5-coder:3b')
+    }
+    if (!(Test-HuntLocalModel)) {
       & ollama.exe pull qwen2.5-coder:3b
       if ($LASTEXITCODE -ne 0) { throw 'Local model download failed.' }
+      if (!(Test-HuntLocalModel)) { throw 'Ollama does not list qwen2.5-coder:3b after download.' }
     }
-    & tirion.exe doctor --only network
-    if ($LASTEXITCODE -ne 0) { throw 'Check the local Tirion configuration.' }
+    Write-Host 'Local model found: qwen2.5-coder:3b. Tirion offline mode enabled.'
     if ($Mode -eq 'Develop') {
       & tirion.exe
       if ($LASTEXITCODE -ne 0) { throw 'Tirion exited unsuccessfully.' }
@@ -48,6 +63,7 @@ try {
 } finally {
   $env:Path = $originalPath
   $env:TIRION_OFFLINE = $originalOffline
+  $env:TIRION_DISABLE_TELEMETRY = $originalTelemetry
   $env:TIRION_SETTINGS_PATH = $originalSettings
   $env:OLLAMA_HOST = $originalHost
 }
