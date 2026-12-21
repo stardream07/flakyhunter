@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { observe, tirionChoice, noChangeChoice } from '../src/results.mjs'
+import { observe, tirionChoice, noChangeChoice, tirionSelection, reviewOnlyResult } from '../src/results.mjs'
 
 test('read actual assertions, reject skips, setup errors and contradictory exits', () => {
   const failure = {title:'price',status:'failed',failureMessages:['AssertionError: expected 8000 to be 10000']}
@@ -56,4 +56,20 @@ test('a no-change decision requires a matching request and a successful explicit
     {...selection,factory:'isolated'},{...selection,factory:'unrecognized'}])
     expect(noChangeChoice(request,value)).toBe(false)
   expect(()=>tirionChoice({...response('leaking'),status:1})).toThrow()
+})
+
+test('only completed nonempty rejected text becomes a format hold without a factory', () => {
+  const request = {mode:'tirion',contract:'factory-word-v3'}
+  for (const answer of ['leaking or isolated','do not choose isolated','isolated\nextra','private']) {
+    const choice = tirionSelection(response(answer))
+    expect(choice).toEqual({factory:null,rejection:'invalid-format'})
+    const selection = {...choice,status:0,contract:request.contract}
+    expect(reviewOnlyResult(request,selection)).toBe(true)
+    expect(reviewOnlyResult(request,{...selection,status:1})).toBe(false)
+    expect(reviewOnlyResult(request,{...selection,factory:'isolated'})).toBe(false)
+    expect(reviewOnlyResult(request,{...selection,rejection:null})).toBe(false)
+  }
+  for (const proc of [response(''),response(null),response('bad',{outcome:{status:'cancelled'}}),
+    {status:0,stdout:'oops'},{...response('bad'),status:1},response('bad',{structured_output:{}})])
+    expect(()=>tirionSelection(proc)).toThrow()
 })

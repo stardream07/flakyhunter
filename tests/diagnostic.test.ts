@@ -61,3 +61,14 @@ test('a known choice to keep the fixture is distinct from a lost request', () =>
   records.delete('selection')
   expect(inspectBatch(read).action).toContain('Do not retry')
 })
+
+test('rejected text stays separate from an explicit model abstention', () => {
+  const contract = 'factory-word-v3'
+  const data = new Map<string,unknown>([
+    ['decision',{accepted:true}],['requested',{mode:'tirion',contract}],
+    ['report',{outcome:'deferred'}],['selection',{factory:null,rejection:'invalid-format',status:0,contract}]
+  ])
+  const result = inspectBatch((id:string)=>data.get(id))
+  expect(result.reason).toContain('invalid format')
+  expect(result.verified).toBe(0)
+})

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { batchCount, cadence, planOrders, timing, pilotLimit, pilotReady, totals } from './src/schedule.mjs'
 import { preload } from './src/local-model.mjs'
 import { checkOrigin } from './src/origin.mjs'
-import { noChangeChoice } from './src/results.mjs'
+import { reviewOnlyResult } from './src/results.mjs'
 import { validateReview } from './src/crew.mjs'
 import { order, allowed } from './src/hunt.mjs'
 
@@ -60,7 +60,7 @@ function collect(index,started,originId) {
   const requested = existsSync(join('runs',id(index),'requested.json'))
   const selected = existsSync(join('runs',id(index),'selection.json'))
   const selection = selected ? load('selection') : null
-  const heldByTirion = approved && !originId && requested && noChangeChoice(load('requested'),selection)
+  const heldByTirion = approved && !originId && requested && reviewOnlyResult(load('requested'),selection)
   const deferred = live && (!approved || heldByTirion)
   if (!load('omega').state || deferred !== (report.outcome === 'deferred'))
     throw Error('Inconsistent Omega review')

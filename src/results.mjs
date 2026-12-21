@@ -58,13 +58,16 @@ function refusal(proc, result) {
   return patterns.find(([pattern])=>pattern.test(details))?.[1] ?? 'Tirion unclassified failure'
 }
 
+class InvalidFactoryText extends Error {}
+
 function label(text) {
   if (typeof text !== 'string') throw Error('Incomplete Tirion result')
   let answer = text.trim()
   // A single wrapped label is fine. Never search a paragraph or code block for a keyword.
   const wrapped = /^(\x60|\*\*)([a-z]+)\1[.]?$/i.exec(answer)
   if (wrapped) answer = wrapped[2]
-  if (!/^(isolated|leaking|abstain)[.]?$/i.test(answer)) throw Error('Tirion answer outside choices')
+  if (!answer) throw Error('Incomplete Tirion result')
+  if (!/^(isolated|leaking|abstain)[.]?$/i.test(answer)) throw new InvalidFactoryText('Tirion answer outside choices')
   return answer.toLowerCase().replace(/[.]$/,'')
 }
 
@@ -85,9 +88,26 @@ export function tirionChoice(proc) {
   return label(result.final_text)
 }
 
-// A completed no-change choice is final for this batch. Never infer it from an error or missing proposal.
-export function noChangeChoice(request, selection) {
+// Only nonempty text from an otherwise completed CLI call may be held for format review.
+export function tirionSelection(proc) {
+  try { return {factory:tirionChoice(proc)} }
+  catch (error) {
+    if (!(error instanceof InvalidFactoryText)) throw error
+    return {factory:null,rejection:'invalid-format'}
+  }
+}
+
+function completedChoice(request,selection) {
   return request?.mode === 'tirion' && request.contract === 'factory-word-v3' &&
-    selection?.contract === request.contract && selection.status === 0 &&
+    selection?.contract === request.contract && selection.status === 0
+}
+
+export function reviewOnlyResult(request,selection) {
+  return noChangeChoice(request,selection) || (completedChoice(request,selection) &&
+    selection.factory === null && selection.rejection === 'invalid-format')
+}
+
+export function noChangeChoice(request,selection) {
+  return completedChoice(request,selection) && !selection.rejection &&
     ['leaking','abstain'].includes(selection.factory)
 }

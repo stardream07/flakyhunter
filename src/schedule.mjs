@@ -62,7 +62,8 @@ export function totals(batches) {
   const reviewQueue = batches.filter(b=>b.outcome === 'deferred').map(b=>b.id)
   const tirionRepairs = verified.filter(b=>b.change.mode === 'Tirion').length
   const tirionHolds = batches.filter(b=>b.outcome === 'deferred' && b.selection)
-    .map(b=>({id:b.id,choice:b.selection.factory}))
+    .map(b=>b.selection.rejection ? {id:b.id,rejection:b.selection.rejection} :
+      {id:b.id,choice:b.selection.factory})
   return {
     completed:batches.length,verified:verified.length,deferred:reviewQueue.length,reviewQueue,
     orders:verified.reduce((sum,b)=>sum+b.after.passed,0),

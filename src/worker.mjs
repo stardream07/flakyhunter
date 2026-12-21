@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, copyFil
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { observe, tirionChoice, noChangeChoice } from './results.mjs'
+import { observe, tirionSelection, reviewOnlyResult } from './results.mjs'
 import { checkOrigin } from './origin.mjs'
 import { validateReview } from './crew.mjs'
 import { planOrders } from './schedule.mjs'
@@ -111,15 +111,17 @@ function requestPatch() {
   log('requested',{mode:'tirion',contract})
   const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
     {cwd:consultation,input:prompt,encoding:'utf8',timeout:615000})
-  let factory
-  try { factory = tirionChoice(proc) }
+  let choice
+  try { choice = tirionSelection(proc) }
   catch (error) {
     log('declined',{reason:error.message,status:proc.status})
     throw error
   }
-  log('selection',{factory,status:proc.status,contract})
+  const {factory} = choice
+  log('selection',{...choice,status:proc.status,contract})
   if (factory === 'isolated') return 'export const fixture = isolated'
-  if (team && noChangeChoice(read('requested'),read('selection'))) return null
+  if (team && reviewOnlyResult(read('requested'),read('selection'))) return null
+  if (choice.rejection) throw Error('Tirion answer outside choices')
   throw Error(factory === 'abstain' ? 'Tirion abstained' : 'Tirion kept shared cart')
 }
 function ensureCandidate() {
@@ -132,7 +134,7 @@ function checkDeferral() {
   const request = read('requested')
   const selection = read('selection')
   const approved = validateReview(read('decision'))
-  const consistent = approved ? live && noChangeChoice(request,selection) :
+  const consistent = approved ? live && reviewOnlyResult(request,selection) :
     !existsSync(path('requested')) && !existsSync(path('selection'))
   if (!team || !consistent || !read('reproduce') || existsSync(scratch) ||
       readdirSync(dir).some(file=>/^(proposal|declined|verify-\d+)[.-]/.test(file)) ||
@@ -143,7 +145,8 @@ function checkDeferral() {
 
 function defer(stage) {
   const selection = checkDeferral()
-  const verdict = selection ? 'Tirion chose '+selection.factory+'. No change applied or tested.' :
+  const verdict = selection?.rejection ? 'Tirion reply rejected. No change applied or tested.' :
+    selection ? 'Tirion chose '+selection.factory+'. No change applied or tested.' :
     'Review required. No patch requested, applied or tested.'
   const summary = stage === 'report' ? {session:read('session'),before:read('scout'),
     decision:read('decision'),qualityGate:'Not checked'} : {}
@@ -156,7 +159,7 @@ export async function perform(stage) {
   if (index < 0 || (index && !read(stages[index-1]))) throw Error('Bad stage order')
   if (team && index >= stages.indexOf('smith') &&
       (!validateReview(read('decision')) || read('smith')?.outcome === 'deferred' ||
-        noChangeChoice(read('requested'),read('selection')))) return defer(stage)
+        reviewOnlyResult(read('requested'),read('selection')))) return defer(stage)
   if (stage === 'scout') {
     const rows = sample.slice(0,10).map((s,i)=>attempt(stage,s,i+1))
     if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
