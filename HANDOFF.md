@@ -17,11 +17,17 @@ Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep th
 | SonarQube Cloud | [EU probe](https://github.com/stardream07/flakyhunter/actions/runs/50635136429/job/156242555872) returned 404 for the assumed default key. The project key and region are unconfirmed. Main is unverified and candidate pending. |
 | Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. Windows recovered b27 separately, reaching 28 verified batches, 840 orders and 6,720 checks. The original 27 had a 60.17-minute maximum gap. Six hours without intervention remains to be established. No candidate gate has passed. |
 
+## Windows Scout verification on December 22
+
+The owner opened the updated report on Windows. All 28 pairs of replay seeds matched the saved records. [Observed results](docs/evidence/windows-scout.md) separate operator confirmation from timestamps. The owner reported no agent intervention in the first six hours. Five local timing gaps remain visible. The separate final recovery stays excluded. No further run is required just to check Scout.
+
+The owner approved MIT licensing only. Keep the repository private. Commit 1eacc2c added the license. The owner is unsure whether SonarQube Cloud has imported the project. Use only the Free plan with available capacity, never a paid trial or a hosted Actions run.
+
 ## Next milestones
 
-1. Inspect the existing evidence with `node tools/morning.mjs night-20261221-165404` and review the timing gaps and operator history. Preserve the recovered attempt separately from any new run.
-2. Check Scout with `.\night-windows.ps1 -Mode Scout -RunId night-20261221-165404`. This uses the local tests and creates a new retrospective report without a model call. The selector is already implemented. Keep any subsequent Tirion development work and its authorship traceable. The event requires Tirion as the primary development tool, which remains unproven.
-3. Run the live rehearsal before leaving the machine unattended. The overnight command automates this gate. Verify the agent decisions, fixture diff, real model output format and candidate regression suite. If an uncertain request exists, inspect local artifacts without repeating the call. A failed or resumed full shift cannot count as uninterrupted. Review the morning summary and redacted log before sharing.
+1. Review the generated night-log.json for sharing. Keep its original timestamps and the separately identified recovery. Attach the actual log alongside the operator statement for any event review.
+2. Keep subsequent Tirion development evidence. Codex authored the selector and most of the implementation. The primary development tool requirement remains a qualification risk.
+3. If a new attempt is needed, use a fresh ID with reliable power. Keep the original records intact. Never resend an uncertain model call.
 4. Connect the private project to SonarQube Cloud if available without charges. Use the real project key and region. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
 5. Confirm registration, capture a demo under three minutes showing development, agent handoff and recovery, prepare the feedback form, and obtain explicit approval before making the project public or submitting it. The plan includes the original demo timing.
 
