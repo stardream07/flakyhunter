@@ -1,7 +1,7 @@
 import { reviewOnlyResult } from '../src/results.mjs'
 import { selectReplay } from '../src/select-replay.mjs'
 import { order, allowed } from '../src/hunt.mjs'
-import { batchCount, intervals, timestamp, planOrders, pilotReady, timing as checkTiming, totals } from '../src/schedule.mjs'
+import { batchCount, minDuration, intervals, timestamp, planOrders, pilotReady, timing as checkTiming, totals } from '../src/schedule.mjs'
 
 function requireEvidence(ok,message) {
   if (!ok) throw Error('Cannot reconcile evidence. '+message)
@@ -101,6 +101,35 @@ function checkHandoffs(identity,batches,morning,recovered) {
   return {tirionRequests:counts.tirionRequests,eligibleForReview:eligible}
 }
 
+// Only count work completed in the original interval. A recovery has its own clock.
+export function firstSixHours(rows,timing) {
+  const start = timestamp(timing.start)
+  const deadline = start + minDuration
+  const stop = Math.min(deadline,timestamp(timing.end))
+  const hours = []
+  const completed = rows.filter(b=>timestamp(b.end)<=stop)
+  const events = rows.flatMap(b=>b.events)
+  const hourMs = minDuration/6
+  for (let from=start; from<stop; from+=hourMs) {
+    const through = Math.min(from+hourMs,stop)
+    // A completion exactly on an hour belongs to the hour that just ended.
+    const within = end => {
+      const at = timestamp(end)
+      return (at>from || (at===from && from===start)) && at<=through
+    }
+    const batches = completed.filter(b=>within(b.end))
+    hours.push({start:new Date(from).toISOString(),end:new Date(through).toISOString(),
+      attempts:events.filter(a=>within(a.ended)).length,
+      verified:batches.filter(b=>b.outcome==='verified').length,
+      deferred:batches.filter(b=>b.outcome==='deferred').length,
+      checks:batches.reduce((sum,b)=>sum+b.checks,0)})
+  }
+  const verified = completed.filter(b=>b.outcome==='verified').length
+  return {start:timing.start,end:new Date(stop).toISOString(),reachedCutoff:stop===deadline,
+    verified,deferred:completed.length-verified,checks:completed.reduce((sum,b)=>sum+b.checks,0),
+    gapsOverThreshold:timing.gaps.filter(g=>timestamp(g.from)<stop).length,hours}
+}
+
 export function audit({state,ledger,morning,snapshot,recovery}) {
   const {identity,batches} = state
   const {revision,key} = identity
@@ -139,6 +168,7 @@ export function audit({state,ledger,morning,snapshot,recovery}) {
     recovery.before.checks===checks-rows.at(-1).checks && recovery.checks===checks,'Recovery totals differ')
   return {revision,verified:morning.verified,checks,orders:checks/8,baselineFailures,
     ...checkHandoffs(identity,batches,morning,recovered),
+    firstSixHours:firstSixHours(recovered ? rows.slice(0,-1) : rows,timing),
     humanInput:'Not inferred from timestamps',candidateGate:'pending',timing,
     recovery:recovered ? {interrupted:snapshot.interrupted,started:recovery.recoveryStarted,
       ended:recovery.recoveryEnded,slot:batchCount-1} : null,rows}

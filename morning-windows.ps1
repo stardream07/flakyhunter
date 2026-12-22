@@ -16,6 +16,9 @@ try {
   Write-Host "Verified $($log.verified) batches, $($log.checks) checks."
   Write-Host "Longest stretch within local timing tolerance: $longest"
   Write-Host "Gaps longer than 17 minutes: $($log.timing.gaps.Count)"
+  $window = $log.firstSixHours
+  Write-Host "Original run, up to six hours: $($window.verified) verified, $($window.checks) checks. Reached cutoff: $($window.reachedCutoff)."
+  Write-Host "Gaps overlapping this window: $($window.gapsOverThreshold). Recovery is excluded."
   Write-Host "Review before sharing: $((Resolve-Path -LiteralPath $file).Path)"
   Invoke-Item -LiteralPath (Join-Path $folder 'morning.html')
 } finally {

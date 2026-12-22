@@ -55,6 +55,21 @@ function timeline(t) {
     '</div><div class="ends"><span>'+day(t.start)+' · '+clock(t.start)+'</span><span>'+
     day(t.end)+' · '+clock(t.end)+'</span></div>'
 }
+function localWindow(view) {
+  // India has a fixed UTC offset. The exported evidence retains the full UTC timestamps.
+  const ist = at => new Date(Date.parse(at)+330*60000).toISOString()
+  const range = (a,b) => clock(ist(a))+' – '+clock(ist(b))
+  const rows = view.hours.map(h=>`<tr><th scope="row">${range(h.start,h.end)}</th>
+    <td>${h.attempts}</td><td>${h.verified}</td><td>${h.deferred}</td><td>${integer(h.checks)}</td></tr>`).join('')
+  return `<details class="window"><summary><strong>${view.reachedCutoff?'First six hours':'Partial window · under six hours'}</strong> · ${view.verified} verified · ${integer(view.checks)} checks</summary>
+    <p>${day(ist(view.start))} · ${range(view.start,view.end)} IST${day(ist(view.end))!==day(ist(view.start))?' (ends '+day(ist(view.end))+')':''}</p>
+    <p>Only the original run counts here. Gaps longer than 17 minutes touching this window · ${view.gapsOverThreshold}. Timestamps alone cannot confirm whether a person intervened.</p>
+    <div class="scroll"><table><thead><tr><th>Time in India</th><th>Attempts</th><th>Verified</th><th>Deferred</th><th>Checks</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <small>Attempts include scans, replays and candidate orders at completion. Checks count only when the entire batch verifies. The JSON log keeps UTC timestamps.</small>
+  </details>`
+}
+
 function scoutProof(rows) {
   const scans = rows.flatMap(b=>b.events.slice(0,10))
   const failed = scans.filter(a=>!a.pass).length
@@ -109,7 +124,7 @@ article{font-size:14px;color:#cecae4}article b{display:block;color:#98f4d8;font-
 .track i{position:absolute;background:repeating-linear-gradient(125deg,#fdc678 0 5px,#b87342 5px 8px);height:100%}
 .ends,footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.bad,del{color:#ffa4ae}.ok,ins,a{color:#98f4d8}
 .diff{background:#101023;padding:12px;border-radius:8px;font:14px/1.8 monospace;margin-bottom:16px;overflow-wrap:anywhere}
-.scout{margin:14px 0}.scout .diff{margin:0}
+.scout,.window{margin:14px 0}.window summary strong{color:#98f4d8}.scout .diff{margin:0}
 del,ins{display:block;text-decoration:none}.order{font-size:14px;color:#c6c3e0}.order b,.warn{color:#ffcf87}
 hr{border:0;border-top:1px solid #45436a;margin:18px 0}summary{cursor:pointer}li{margin:4px 0}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:left}
@@ -126,6 +141,7 @@ ${timeline(t)}
 <p><span class="ok">Longest stretch · ${elapsed(t.longest.ms)}</span> &nbsp; <span class="warn">${t.gaps.length} ${t.gaps.length===1?'gap':'gaps'} over 17 minutes</span></p>
 <small>Amber marks gaps beyond the scheduled 15 minutes plus two minutes’ tolerance. The log alone cannot establish human input.</small>
 ${gapRows?'<ul class="warn">'+gapRows+'</ul>':''}</section>
+${localWindow(data.firstSixHours)}
 <div class="grid"><section><small>01 · Reproduction</small><h2>The coupon that lingered</h2>${proof(rows)}</section>
 <section><small>02 · Handover</small><h2>Review the fixture change</h2>
 <p>${reused?'Omega reviewed a previously verified Tirion repair. ':''}New Tirion requests · ${data.tirionRequests}</p>

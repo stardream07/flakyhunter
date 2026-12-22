@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { order, run, allowed } from '../src/hunt.mjs'
 import { planOrders, cadence } from '../src/schedule.mjs'
 import { renderReport } from './report.mjs'
-import { audit, intervals } from './audit.mjs'
+import { audit, intervals, firstSixHours } from './audit.mjs'
 
 const stamp = n => new Date(n).toISOString()
 
@@ -54,6 +54,13 @@ test('the recovery never extends the original interval and arbitrary inputs stay
   assert.equal(result.timing.end,data.snapshot.batches.at(-1).ended)
   assert.equal(result.rows.at(-1).start,data.recovery.recoveryStarted)
   assert.equal(result.timing.sixHoursWithinThreshold,false)
+  const review = result.firstSixHours
+  assert.equal(review.reachedCutoff,true)
+  assert.equal(review.end,stamp(24*cadence))
+  assert.equal(review.verified,21)
+  assert.equal(review.checks,5040)
+  assert.equal(review.gapsOverThreshold,1)
+  assert.equal(review.hours.reduce((n,h)=>n+h.attempts,0),21*45)
   assert.equal(JSON.stringify(result).includes('private details'),false)
   assert.throws(()=>audit({...data,ledger:''}))
   assert.throws(()=>audit({...data,snapshot:null}))
@@ -71,6 +78,8 @@ test('static report carries the recovery disclosure and leaves private fields ou
   assert.equal(html.includes('143 of 143 failed'),true)
   assert.equal(html.includes('137 of 137 passed'),true)
   assert.equal(html.includes('Retrospective check'),true)
+  assert.equal(html.includes('First six hours'),true)
+  assert.equal(html.includes('05:30:00 – 11:30:00 IST'),true)
 })
 
 test('reconciles both seeds and rejects contradictory observations even with the same totals',()=>{
@@ -142,4 +151,20 @@ test('a deferred agent decision contributes no orders, checks or model requests'
   assert.equal(result.rows.at(-1).checks,0)
   batch.selection = {contract:'factory-word-v3',factory:'abstain',status:0}
   assert.throws(()=>audit({...data,ledger:ledgerFor(data)}),/deferred request/)
+})
+
+test('an hour boundary counts once, incomplete work earns no checks and short runs stay short',()=>{
+  const hour = 3600000
+  const row = (end,events) => ({end:stamp(end),events:events.map(t=>({ended:stamp(t)})),
+    outcome:'verified',checks:240})
+  const rows = [row(hour,[hour]),row(6*hour+1,[hour+1,6*hour,6*hour+1])]
+  const review = firstSixHours(rows,intervals([stamp(0),stamp(hour),stamp(6*hour+1)]))
+  assert.deepEqual(review.hours.map(h=>h.attempts),[1,1,0,0,0,1])
+  assert.equal(review.verified,1)
+  assert.equal(review.checks,240)
+  assert.equal(review.gapsOverThreshold,2)
+  const partial = firstSixHours(rows.slice(0,1),intervals([stamp(0),stamp(hour)]))
+  assert.equal(partial.reachedCutoff,false)
+  assert.equal(partial.hours.length,1)
+  assert.equal(partial.end,stamp(hour))
 })
