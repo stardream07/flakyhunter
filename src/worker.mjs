@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { observe, tirionSelection, reviewOnlyResult } from './results.mjs'
+import { journalData } from './journal.mjs'
 import { selectReplay } from './select-replay.mjs'
 import { checkOrigin } from './origin.mjs'
 import { validateReview } from './crew.mjs'
@@ -35,7 +36,7 @@ export function write(name,obj) {
 }
 const fixture = 'src/fixture.mjs'
 const copied = [
-  'src/select-replay.mjs','src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+  'src/journal.mjs','src/select-replay.mjs','src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
@@ -226,12 +227,12 @@ export function finish() {
     ...seeds(5,0).map(i=>read('reproduce-'+i)),
     ...seeds(30).map(s=>read('verify-'+s))]
   if (!report || data.some(r=>!r)) throw Error('Incomplete evidence')
-  const json = JSON.stringify(data).replaceAll('<','\\u003c')
+  const json = JSON.stringify(journalData(data,sample)).replaceAll('<','\\u003c')
   const doc = source('index.html')
-    .replace('const archive=null','const archive='+json)
+    .replace('id="fh-archive">null',()=> 'id="fh-archive">'+json)
     .replace('Start hunt','Play saved hunt')
     .replace('Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes',
-      'Vitest replay · '+report.change.mode+' · '+key+' · SonarQube pending')
+      'Vitest replay · '+(live?'Tirion':reuse?'Tirion reuse':'preset')+' · SonarQube pending')
   writeFileSync(join(dir,'journal.html'),doc)
   console.log('Batch complete. Review the local report and journal before merging.')
 }

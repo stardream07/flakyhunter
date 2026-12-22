@@ -190,3 +190,7 @@ The schedule for revision 29a7cdc matches the current full plan. An in-memory re
 ## Console output and analysis
 
 The first dashboard flagged two disclosures where the worker printed the full report. Workers now print fixed completion messages. The shift prints counts, and inspection returns stage, category, counts and recommended action. Detailed records stay in ignored local files. The recovery test checks the captured output without echoing the child process or embedding it in a failed assertion. This leaves the existing checkpoint files and verification order unchanged. Inspect the automatic SonarQube Cloud result after every push. The local candidate gate is independent.
+
+## Offline journals · December 22
+
+SonarQube's [main check at 763cb44](https://github.com/stardream07/flakyhunter/runs/157548716211) passed and reported 17 new issues, down from 21. Individual remaining findings are unavailable in the GitHub summary. The journal now checks the saved seeds, test order, replay results, observed price and runner exit codes before exporting a minimal playback record. Full local observations remain on disk. The player renders names and amounts as text. A JavaScript harness covered all 33 planned samples and simulated saved playback, the fresh fixture, rejected skips, pause and replay. A live Windows browser check is still pending.

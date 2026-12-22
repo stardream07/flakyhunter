@@ -49,6 +49,7 @@
 <div class="log" id="fh-log"></div></details>
 <p class="dim">Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes</p>
 </div></div>
+<script type="application/json" id="fh-archive">null</script>
 <script>
 (()=>{
 // A test order is the data needed to reproduce the defect.
@@ -296,7 +297,7 @@ function makeScene(canvas) {
   }
 }
 function mount(){
-  const archive=null
+  const archive=JSON.parse(document.getElementById('fh-archive').textContent)
   const root=document.getElementById('momo-hunt')
   const get=id=>root.querySelector('#fh-'+id)
   const scene=makeScene(root.querySelector('canvas'))
@@ -310,13 +311,26 @@ function mount(){
     get('status').textContent=status
     get('detail').textContent=detail
     get('count').textContent=entries.length+' runs'
-    get('track').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(rows[i]?(rows[i].pass?'good':'bad'):'')+'"></i>').join('')
-    get('log').innerHTML=entries.slice().reverse().map(({phase,row})=>{
-      const price=row.checks.find(c=>c.name==='price')
-      return '<div><b class="'+(row.pass?'':'err')+'">'+(row.pass?'PASS':'FAIL')+
-        '</b> · '+phase+' · seed '+Number(row.seed)+' · ₹'+price.actual/100+' / ₹100 expected'+
-        '<small>'+row.checks.map(c=>cases.some(r=>r[0]===c.name)?c.name:'?').join(' → ')+'</small></div>'
-    }).join('')
+    paintTrack(rows,total)
+    get('log').replaceChildren(...entries.slice().reverse().map(journalEntry))
+  }
+  function paintTrack(rows,total) {
+    get('track').replaceChildren(...Array.from({length:total},(_,i)=>{
+      const marker=document.createElement('i')
+      if(rows[i]) marker.className=rows[i].pass?'good':'bad'
+      return marker
+    }))
+  }
+  function journalEntry({phase,row}) {
+    const item=document.createElement('div')
+    const badge=document.createElement('b')
+    badge.textContent=row.pass?'PASS':'FAIL'
+    if(!row.pass) badge.className='err'
+    const price=row.checks.find(c=>c.name==='price')
+    const sequence=document.createElement('small')
+    sequence.textContent=row.checks.map(test=>test.name).join(' → ')
+    item.append(badge,' · '+phase+' · seed '+row.seed+' · ₹'+price.actual/100+' / ₹100 expected',sequence)
+    return item
   }
   function* hunt(strategy) {
     const entries=[], before=[], after=[]
@@ -394,7 +408,7 @@ function mount(){
   }
   replay.onclick=()=>begin(true)
   scene('idle')
-  get('track').innerHTML='<i></i>'.repeat(10)
+  paintTrack([],10)
 }
 mount()
 })()
