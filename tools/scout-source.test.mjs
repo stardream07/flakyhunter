@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { completedText, tirionSelection } from '../src/results.mjs'
-import { draftSource } from './scout-source.mjs'
+import { lastScoutReply } from './scout-history.mjs'
+import { draftSource, replySummary } from './scout-source.mjs'
 
 const fn = 'function inferReplay(rows) { return null }'
 const response = (final_text,extra={}) => ({
@@ -25,4 +26,24 @@ test('require successful completion and keep the repair choice separate',()=>{
   for (const proc of [{...response(fn),status:1},response(''),response(fn,{outcome:{status:'cancelled'}}),
     response(fn,{structured_output:{}}),{status:0,stdout:'broken'}])
     assert.throws(()=>completedText(proc))
+})
+
+test('allow one explained JS block, reject competing code and tool requests',()=>{
+  const block = '```js\n'+fn+';\n```'
+  assert.equal(draftSource('Here is inferReplay(rows).\n'+block+'\nIt checks order.'),draftSource(fn))
+  for (const text of [block+'\n'+block,block+'\n'+fn,'invoke_deferred_tool\n'+block,
+    block.replace('```js','```json'),block.slice(0,-1)]) assert.throws(()=>draftSource(text))
+  assert.equal(draftSource('const inferReplay = (rows) => { return null };'),draftSource(fn))
+  assert.throws(()=>draftSource('const inferReplay = (rows) => process.env'))
+  assert.match(replySummary('{"name":"invoke_deferred_tool"}'),/tool request/)
+  assert.equal(replySummary('private detail').includes('private detail'),false)
+})
+
+test('recover only the final response from a single Scout conversation',()=>{
+  const user = {source:'user',message:'Write function inferReplay(rows) { ... }'}
+  const agent = {source:'agent',message:fn}
+  assert.equal(lastScoutReply({steps:[user,agent]}),fn)
+  assert.equal(lastScoutReply({steps:[user,{...agent,message:[{type:'text',text:fn}]}]}),fn)
+  for (const steps of [[],[agent],[user],[user,agent,user,agent],[user,{...agent,tool_calls:[{}]}],
+    [{...user,message:'other conversation'},agent]]) assert.throws(()=>lastScoutReply({steps}))
 })

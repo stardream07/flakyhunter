@@ -160,3 +160,11 @@ Next use `.\night-windows.ps1 -Mode ScoutDraft`. Codex supplied validation and t
 ## Windows settings isolation · 22 December
 
 Git on the owner's PC reported only an unstaged tools/local.toml change after the interactive session. The first ScoutDraft attempt therefore stopped before model execution. Save that file with the path-specific stash command in the README. The launcher now passes a per-launch copy of the template under ignored runs/.tirion-settings/ to Tirion. The original clean checkout and single-file commit checks still apply. The cause of the earlier edit is unconfirmed. Verify on Windows that the next attempt leaves the template clean.
+
+## Recover a completed Scout answer · 22 December
+
+The owner stashed tools/local.toml, pulled b1c80ed and reached the local offline request. After the 90-second progress line, the launcher rejected the answer format. It had received completed text but did not preserve it. No generated source was installed or executed. Its actual contents are unknown.
+
+Next run `.\night-windows.ps1 -Mode ScoutRecover` before creating another draft. Recovery looks for the latest draft's local reply or one matching completed Tirion session and makes no inference call. Keep the export and raw reply private. Review generated code before authorizing tests. If recovery fails, record the format summary or short error only. No Tirion implementation has passed the contract yet.
+
+Four response and recovery tests, six existing result tests and the 82 reference checks passed in a JavaScript harness. Eleven simulated recovery paths included success, missing and ambiguous sessions, mismatched prompts, a tool request, a declined review and a failed check. These simulations stubbed the file system, CLI, compiler and subprocesses. Windows session export compatibility is still unconfirmed.

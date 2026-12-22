@@ -4,14 +4,16 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { completedText } from '../src/results.mjs'
-import { draftSource, prompt } from './scout-source.mjs'
+import { recoverScout } from './scout-history.mjs'
+import { draftSource, prompt, replySummary } from './scout-source.mjs'
 
 const target = 'src/select-replay.mjs'
 if (process.env.TIRION_OFFLINE !== '1' || process.env.OLLAMA_HOST !== '127.0.0.1:11434')
   throw Error('Use night-windows.ps1 -Mode ScoutDraft in offline mode.')
 if (!process.stdin.isTTY || existsSync(target)) throw Error('Use an interactive terminal with no existing selector.')
 mkdirSync('runs',{recursive:true})
-const dir = mkdtempSync(join('runs','scout-draft-'))
+const recovering = process.argv[2]==='--recover'
+const dir = mkdtempSync(join('runs',recovering?'scout-review-':'scout-draft-'))
 const draft = resolve(dir,'select-replay.mjs')
 
 function request() {
@@ -53,7 +55,12 @@ function node(args) {
 }
 
 try {
-  const source = draftSource(completedText(await request()))
+  const reply = recovering ? recoverScout(dir) : completedText(await request())
+  const saved = resolve(dir,'reply.txt')
+  writeFileSync(saved,reply,{flag:'wx',mode:0o600})
+  console.log('Private reply saved locally:',saved)
+  console.log(replySummary(reply))
+  const source = draftSource(reply)
   const parsed = ts.createSourceFile(draft,source,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS)
   if (parsed.parseDiagnostics.length || parsed.statements.length !== 2 ||
       !parsed.statements.every((item,i)=>ts.isFunctionDeclaration(item) &&

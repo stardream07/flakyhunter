@@ -38,6 +38,7 @@ The Windows launcher checks the local model list directly. A live shift preloads
 | Command in PowerShell | What it does |
 | --- | --- |
 | `.\night-windows.ps1 -Mode Rehearse` | Two fast preset batches to exercise the scheduler |
+| `.\night-windows.ps1 -Mode ScoutRecover` | Review the latest saved Scout reply offline without another model request |
 | `.\night-windows.ps1 -Mode ScoutDraft` | Request one offline inference function from Tirion, review the code, then test it locally |
 | `.\night-windows.ps1 -Mode Scout` | Open local Tirion Build with the replay selector task, then test and commit only that new file on success |
 | `.\night-windows.ps1 -Mode Develop` | Opens local Tirion for development. Start with [the Scout task](docs/scout-task.txt) and review the proposed code |
@@ -73,6 +74,10 @@ A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plu
 The Windows launcher gives Tirion a fresh settings copy under ignored `runs/.tirion-settings/` on each live launch. Keep these files private. If an earlier session left only ` M tools/local.toml` in `git status --short`, use `git stash push -m "Local Tirion settings" -- tools/local.toml` to save your changes locally and return to the project template. Check `git stash list` for the saved entry. Review custom settings privately before reapplying them. Stashing does not touch ignored run evidence.
 
 If Build printed a tool call without writing a file, exit Tirion and use `.\night-windows.ps1 -Mode ScoutDraft` from a clean checkout with Ollama running and the model installed. This makes one offline request in Ask mode with a four-minute limit. A progress line appears every 15 seconds. The launcher provides the input validation and asks Tirion for the inference logic. JSON tool requests and incomplete answers are rejected.
+
+For a completed reply rejected by the old parser, run `.\night-windows.ps1 -Mode ScoutRecover` first. It reads the latest Scout draft's saved reply or looks up its completed [local Tirion session](https://www.tirioncode.com/reference/sessions/export/). It skips Ollama and never submits a prompt. If the older CLI cannot export the session or the answer is unusable, recovery stops. Keep any generated session, reply and companion files private under `runs/`. Only the format summary is needed for troubleshooting.
+
+New drafts keep the completed text as `reply.txt` before parsing. A single fenced JavaScript function may have explanatory prose around it. Multiple blocks and tool requests are rejected. A block-bodied `const inferReplay = (rows) => { ... }` is converted to a named function for review.
 
 Read the whole draft before typing `TEST`. The checks execute generated JavaScript with your user permissions. Format and syntax checks do not isolate the code. Press Enter to leave a valid draft under the ignored runs directory without executing it. After approval, the draft must pass 82 selector checks before installation. The launcher checks the installed file and runs regressions before a local commit. It never pushes or starts a shift. Run `node --test tools/scout-source.test.mjs` for the response handling tests.
 

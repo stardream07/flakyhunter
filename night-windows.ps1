@@ -1,6 +1,6 @@
 # From a clean checkout after setup-windows.ps1. Uses a local model only.
 param(
-  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Scout','ScoutDraft','Overnight')][string]$Mode = 'Rehearse',
+  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Scout','ScoutDraft','ScoutRecover','Overnight')][string]$Mode = 'Rehearse',
   [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}$')][string]$RunId = ('night-' + (Get-Date -Format 'yyyyMMdd-HHmmss')),
   [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}-b[0-9]{2}$')][string]$VerifiedOrigin
 )
@@ -81,7 +81,7 @@ try {
     $env:TIRION_OFFLINE = '1'
     $env:TIRION_DISABLE_TELEMETRY = '1'
     $env:OLLAMA_HOST = '127.0.0.1:11434'
-    if (!(Get-Command ollama.exe -ErrorAction SilentlyContinue)) { throw 'Install Ollama for Windows from https://ollama.com/download/windows and start it.' }
+    if ($Mode -ne 'ScoutRecover' -and !(Get-Command ollama.exe -ErrorAction SilentlyContinue)) { throw 'Install Ollama for Windows from https://ollama.com/download/windows and start it.' }
     if (!(Get-Command tirion.exe -CommandType Application -ErrorAction SilentlyContinue)) { throw 'Tirion CLI missing. Run .\setup-windows.ps1 first.' }
     # A Tirion session may write preferences. Keep its writable copy out of the tracked inputs.
     $template = Join-Path $PSScriptRoot 'tools\local.toml'
@@ -103,16 +103,24 @@ try {
       if ($null -eq $catalog.models) { throw 'Ollama returned an invalid model list.' }
       return ($catalog.models.name -contains 'qwen2.5-coder:3b')
     }
-    if (!(Test-HuntLocalModel)) {
+    if ($Mode -ne 'ScoutRecover' -and !(Test-HuntLocalModel)) {
       if ($Mode -eq 'ScoutDraft') { throw 'ScoutDraft needs the existing local qwen2.5-coder:3b model. No download started.' }
       & ollama.exe pull qwen2.5-coder:3b
       if ($LASTEXITCODE -ne 0) { throw 'Local model download failed.' }
       if (!(Test-HuntLocalModel)) { throw 'Ollama does not list qwen2.5-coder:3b after download.' }
     }
-    Write-Host 'Local model found: qwen2.5-coder:3b. Tirion offline mode enabled.'
-    if ($Mode -eq 'ScoutDraft') {
+    if ($Mode -eq 'ScoutRecover') {
+      Write-Host 'Looking for the latest saved Scout reply. No model request.'
+    } else {
+      Write-Host 'Local model found: qwen2.5-coder:3b. Tirion offline mode enabled.'
+    }
+    if ($Mode -in @('ScoutDraft','ScoutRecover')) {
       if (Test-Path -LiteralPath $selector) { throw 'Existing selector left untouched. Review it before continuing.' }
-      & node.exe tools/draft-scout.mjs
+      if ($Mode -eq 'ScoutRecover') {
+        & node.exe tools/draft-scout.mjs --recover
+      } else {
+        & node.exe tools/draft-scout.mjs
+      }
       if ($LASTEXITCODE -eq 2) { return }
       if ($LASTEXITCODE -ne 0) { throw 'Scout draft failed. No automatic retry or commit.' }
     } elseif ($Mode -eq 'Scout') {
@@ -126,7 +134,7 @@ try {
       & tirion.exe --mode build $brief
       if ($LASTEXITCODE -ne 0) { throw 'Tirion stopped. Review the working tree before continuing.' }
     }
-    if ($Mode -in @('Scout','ScoutDraft')) {
+    if ($Mode -in @('Scout','ScoutDraft','ScoutRecover')) {
       if (!(Test-Path -LiteralPath $selector -PathType Leaf)) { throw 'No selector written. No commit made.' }
       if (!(Test-HuntScoutScope)) { throw 'Unexpected changes. Review git status. No commit made.' }
       & node.exe tools/check-scout.mjs
