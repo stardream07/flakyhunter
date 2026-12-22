@@ -54,3 +54,20 @@ test('a completed no-change call counts as a request and never a repair', () => 
     tirionRequests:2,tirionRepairs:1,tirionHolds:[{id:'b00',choice:'leaking'}],orders:60,checks:480
   })
 })
+
+test('a sleep inside an attempt breaks continuity even when consecutive batch gaps are short',()=>{
+  const stamp = (ms:number)=>new Date(ms).toISOString()
+  const pause = 60*60000
+  const batches = Array.from({length:batchCount},(_,index)=>{
+    const start = index*cadence+(index>14 ? pause : 0)
+    const end = start+30000+(index===14 ? pause : 0)
+    return {index,started:stamp(start),ended:stamp(end),
+      attempts:[{started:stamp(start+1000),at:stamp(end-1000)}]}
+  })
+  const stats = timing(batches)
+  expect(stats.continuous).toBe(false)
+  expect(stats.longEnough).toBe(false)
+  expect(stats.gaps).toHaveLength(1)
+  expect(stats.gaps[0].ms).toBe(pause+28000)
+  expect(timing([]).longEnough).toBe(false)
+})

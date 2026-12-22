@@ -139,4 +139,8 @@ The console confirms these totals. The original files are on the owner's compute
 
 ## Morning report · 22 December
 
-Run `.\morning-windows.ps1 -RunId night-20261221-165404` on the updated checkout with the existing local files. A new review directory contains morning.html and night-log.json. The page uses the same Momo artwork as the replay and shows the actual failed order, totals, gaps and recovery. It has no scripts or network requests. The Windows launcher and the original records remain untested in this managed session.
+Run `.\morning-windows.ps1 -RunId night-20261221-165404` on the updated checkout with the existing local files. A new review directory contains morning.html and night-log.json. The page uses the same Momo artwork as the replay and shows the actual failed order, totals, gaps and recovery. It has no scripts or network requests. The owner opened the generated report on Windows. It showed 28 verified batches, 143 failed baseline orders, 840 candidate orders and 6,720 candidate checks. The 8h 15m 40s original span contained five silences above the local threshold. The longest stretch under that diagnostic was 3h 16m 17s. The screenshot does not identify a cause or establish intervention.
+
+## Consistent timing checks · 22 December
+
+The scheduler now inspects time gaps inside attempts as well as between batches using the report's interval function. Full runs show the longest stretch and flag new gaps without modifying the schedule. Windows warns about unconfirmed AC power without editing the power plan. Eight scheduler and report tests passed in a JavaScript harness, including a synthetic hour-long pause inside a batch. Windows execution of these updates remains unverified.

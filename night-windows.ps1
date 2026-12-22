@@ -25,6 +25,10 @@ function Stop-HuntShift([string]$Id) {
   $summaryPath = Join-Path $PSScriptRoot "runs\$Id\handover\morning.json"
   if (Test-Path -LiteralPath $summaryPath) {
     $summary = Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json
+    if ($summary.completed -eq 28 -and $summary.eligibleForReview -eq $false) {
+      Write-Host "All 28 slots recorded. Verified $($summary.verified), deferred $($summary.deferred)."
+      throw "Review required. The run did not meet all local checks. See $summaryPath"
+    }
     if ($summary.pilotPassed -eq $false) {
       throw "Pilot $Id ended with $($summary.verified) verified and $($summary.deferred) deferred. No full run started. Review $summaryPath"
     }
@@ -98,6 +102,15 @@ try {
     $flags += $repairFlag
   }
   if ($Mode -in @('Full','Overnight')) {
+    try {
+      Add-Type -AssemblyName System.Windows.Forms
+      $power = [System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus
+      if ($power -eq 'Online') {
+        Write-Host 'AC power detected. Leave the charger connected and the lid open.'
+      } else {
+        Write-Warning 'AC power not confirmed. Windows can suspend a long run on battery even with idle sleep protection.'
+      }
+    } catch { Write-Warning 'Could not check power. Use AC power for a long shift.' }
     try { $previousSleepState = Start-HuntSleepGuard }
     catch { $previousSleepState = 0 }
     if ($previousSleepState) {

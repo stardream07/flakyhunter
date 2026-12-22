@@ -120,6 +120,7 @@ if (resumed && !finished()) {
   console.warn('Resuming for recovery only. Use a fresh shift ID for uninterrupted evidence.')
 }
 checkpoint()
+let reportedGaps = 0
 for (let index = state.batches.length; !finished(); index++) {
   const due = Math.max(Date.parse(state.started) + index * cadence,
     index ? Date.parse(state.batches.at(-1).started) + cadence : 0)
@@ -152,6 +153,16 @@ for (let index = state.batches.length; !finished(); index++) {
   delete state.active
   checkpoint()
   const progress = totals(state.batches)
+  if (!rehearsal) {
+    const stats = timing(state.batches)
+    if (stats.clockError) console.warn('Invalid timestamp sequence. Inspect the local clock after this shift.')
+    if (stats.gaps?.length > reportedGaps) {
+      console.warn('Long pauses detected. Keeping all evidence and continuing.',stats.gaps.slice(reportedGaps))
+      reportedGaps = stats.gaps.length
+    }
+    const minutes = Math.floor((stats.longestStretchMs ?? 0)/60000)
+    console.log('Longest stretch under the local gap limit:',minutes,'minutes. Six-hour target: 360.')
+  }
   console.log(stamp(),'Recorded',id(index),state.batches.at(-1).outcome,
     '|',progress.verified,'verified,',progress.deferred,'deferred,',progress.checks,'candidate checks')
 }
@@ -172,5 +183,8 @@ if (finished()) {
       'Live pilot incomplete. Need one verified Tirion repair and a verified reuse without interruption.')
     process.exitCode=1
   }
-  if (!rehearsal && !summary.eligibleForReview) process.exitCode=1
+  if (!rehearsal && !summary.eligibleForReview) {
+    console.warn('All scheduled slots ended. Review timing, interruption and repair evidence in morning.json.')
+    process.exitCode=1
+  }
 }

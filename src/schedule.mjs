@@ -23,19 +23,43 @@ export function planOrders(rehearsal = false) {
   return rehearsal ? batches.slice(batchCount) : batches
 }
 
-export function timing(batches) {
-  const start = Date.parse(batches[0]?.started)
-  const end = Date.parse(batches.at(-1)?.ended)
-  const elapsed = end - start
-  const gaps = batches.map((item,i) => {
-    const before = i ? Date.parse(batches[i-1].ended) : start
-    return Date.parse(item.started) - before
-  })
-  const continuous = gaps.every(ms => ms >= 0 && ms <= cadence + 120_000)
-  return {elapsed,continuous,longEnough:continuous && elapsed >= minDuration &&
-    batches.length === batchCount && batches.every((b,i) => b.index === i &&
-      Date.parse(b.ended) > Date.parse(b.started))}
+export function timestamp(value) {
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms) || new Date(ms).toISOString() !== value) throw Error('Invalid UTC timestamp')
+  return ms
 }
+
+// Scheduled silence is expected. This is a project heuristic, never a ruling on human input.
+export function intervals(marks) {
+  if (!marks.length) throw Error('Empty timeline')
+  const gaps = []
+  let start = marks[0], previous = start, longest = {start,end:start,ms:0}
+  for (const at of marks) {
+    const delta = timestamp(at)-timestamp(previous)
+    if (delta < 0) throw Error('Out-of-order clock')
+    if (delta > cadence+120000) {
+      gaps.push({from:previous,to:at,ms:delta})
+      start = at
+    }
+    const ms = timestamp(at)-timestamp(start)
+    if (ms > longest.ms) longest = {start,end:at,ms}
+    previous = at
+  }
+  return {start:marks[0],end:previous,spanMs:timestamp(previous)-timestamp(marks[0]),
+    gaps,longest,sixHoursWithinThreshold:longest.ms >= minDuration}
+}
+
+export function timing(batches) {
+  const marks = batches.flatMap(b=>[b.started,...(b.attempts ?? []).flatMap(a=>[a.started,a.at]),b.ended])
+  let window
+  try { window = intervals(marks) }
+  catch { return {elapsed:null,continuous:false,longEnough:false,clockError:true} }
+  const continuous = window.gaps.length === 0
+  return {elapsed:window.spanMs,continuous,gaps:window.gaps,longestStretchMs:window.longest.ms,
+    longEnough:continuous && window.sixHoursWithinThreshold && batches.length === batchCount &&
+      batches.every((b,i)=>b.index===i && timestamp(b.ended)>timestamp(b.started))}
+}
+
 // Different predecessor signatures distinguish correlated tests without consulting outcomes.
 function coverPredecessors(pool) {
   const names = order(pool[0]).filter(name => name !== 'price')

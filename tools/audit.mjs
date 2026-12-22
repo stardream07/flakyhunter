@@ -1,35 +1,11 @@
 import { order, allowed } from '../src/hunt.mjs'
-import { batchCount, cadence, minDuration, planOrders } from '../src/schedule.mjs'
+import { batchCount, intervals, timestamp, planOrders } from '../src/schedule.mjs'
 
 function requireEvidence(ok,message) {
   if (!ok) throw Error('Cannot reconcile evidence. '+message)
 }
 
-function timestamp(value) {
-  const ms = Date.parse(value)
-  requireEvidence(Number.isFinite(ms) && new Date(ms).toISOString() === value,'Invalid UTC timestamp')
-  return ms
-}
-
-// Scheduled silence is expected. This is a project heuristic, never a ruling on human input.
-export function intervals(marks) {
-  requireEvidence(marks.length > 0,'Empty timeline')
-  const gaps = []
-  let start = marks[0], previous = start, longest = {start,end:start,ms:0}
-  for (const at of marks) {
-    const delta = timestamp(at)-timestamp(previous)
-    requireEvidence(delta >= 0,'Out-of-order clock')
-    if (delta > cadence+120000) {
-      gaps.push({from:previous,to:at,ms:delta})
-      start = at
-    }
-    const ms = timestamp(at)-timestamp(start)
-    if (ms > longest.ms) longest = {start,end:at,ms}
-    previous = at
-  }
-  return {start:marks[0],end:previous,spanMs:timestamp(previous)-timestamp(marks[0]),
-    gaps,longest,sixHoursWithinThreshold:longest.ms >= minDuration}
-}
+export { intervals }
 
 function cleanAttempt(a,i,b,pool) {
   const scan = i < 10
