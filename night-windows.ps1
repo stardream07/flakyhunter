@@ -1,6 +1,6 @@
 # From a clean checkout after setup-windows.ps1. Uses a local model only.
 param(
-  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Overnight')][string]$Mode = 'Rehearse',
+  [ValidateSet('Rehearse','LiveRehearsal','Full','Develop','Scout','Overnight')][string]$Mode = 'Rehearse',
   [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}$')][string]$RunId = ('night-' + (Get-Date -Format 'yyyyMMdd-HHmmss')),
   [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]{0,30}-b[0-9]{2}$')][string]$VerifiedOrigin
 )
@@ -10,8 +10,16 @@ if ($VerifiedOrigin -and $Mode -notin @('LiveRehearsal','Overnight','Full')) {
   throw 'VerifiedOrigin requires LiveRehearsal, Overnight or Full.'
 }
 if (!(Test-Path -LiteralPath 'node_modules\.bin\omega.cmd')) { throw 'Run .\setup-windows.ps1 first.' }
+$selector = 'src/select-replay.mjs'
+function Test-HuntScoutScope {
+  $changes = @(& git.exe status --porcelain --untracked-files=all)
+  return ($LASTEXITCODE -eq 0 -and $changes.Count -eq 1 -and $changes[0] -ceq "?? $selector")
+}
 $dirty = & git.exe status --porcelain
-if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Start from a clean Git checkout.' }
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the Git checkout.' }
+if ($dirty -and !($Mode -eq 'Scout' -and (Test-HuntScoutScope))) {
+  throw 'Start from a clean Git checkout. Scout can resume with only its untracked selector.'
+}
 function Stop-HuntShift([string]$Id) {
   $statePath = Join-Path $PSScriptRoot "runs\$Id\handover\state.json"
   if (Test-Path -LiteralPath $statePath) {
@@ -92,6 +100,30 @@ try {
       if (!(Test-HuntLocalModel)) { throw 'Ollama does not list qwen2.5-coder:3b after download.' }
     }
     Write-Host 'Local model found: qwen2.5-coder:3b. Tirion offline mode enabled.'
+    if ($Mode -eq 'Scout') {
+      $brief = (Get-Content -LiteralPath 'docs/scout-task.txt' -Raw) -replace '\s+', ' '
+      if (Test-Path -LiteralPath $selector) {
+        if (!(Test-HuntScoutScope)) { throw 'Scout is already tracked. Use Develop to review it.' }
+        $brief = $brief.Replace('Create only', 'Review and fix only')
+      }
+      Write-Host 'Tirion will open in Build mode with the Scout task. Review the change before exiting Tirion.'
+      Write-Host 'After exit, only a passing single-file Scout change will be committed locally. No push.'
+      & tirion.exe --mode build $brief
+      if ($LASTEXITCODE -ne 0) { throw 'Tirion stopped. Review the working tree before continuing.' }
+      if (!(Test-Path -LiteralPath $selector -PathType Leaf)) { throw 'No selector written. No commit made.' }
+      if (!(Test-HuntScoutScope)) { throw 'Unexpected changes. Review git status. No commit made.' }
+      & node.exe tools/check-scout.mjs
+      if ($LASTEXITCODE -ne 0) { throw 'Scout checks failed. Keep the file for review. No commit made.' }
+      & npm.cmd test
+      if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed. No commit made.' }
+      if (!(Test-HuntScoutScope)) { throw 'Unexpected changes during tests. No commit made.' }
+      & git.exe add -- $selector
+      if ($LASTEXITCODE -ne 0) { throw 'Could not stage the selector.' }
+      & git.exe commit --only -m 'Select replay orders from observed test outcomes [skip ci]' -- $selector
+      if ($LASTEXITCODE -ne 0) { throw 'Local commit failed. Inspect git status.' }
+      Write-Host 'Scout committed locally. Review the commit before publishing.'
+      return
+    }
     if ($Mode -eq 'Develop') {
       & tirion.exe
       if ($LASTEXITCODE -ne 0) { throw 'Tirion exited unsuccessfully.' }

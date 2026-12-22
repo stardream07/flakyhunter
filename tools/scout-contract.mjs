@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import { run, seeds } from '../src/hunt.mjs'
+import { planOrders } from '../src/schedule.mjs'
+
+function row(seed,names,failure) {
+  return {seed,checks:names.map(name=>({name,pass:name!==failure}))}
+}
+
+export function checkSelector(selectReplay) {
+  assert.equal(typeof selectReplay,'function','Export a named selectReplay function')
+  let checks = 0
+  function check(rows,expected,label) {
+    const before = JSON.stringify(rows)
+    const result = selectReplay(rows)
+    assert.equal(JSON.stringify(rows),before,'Input mutation: '+label)
+    assert.deepEqual(result,expected,label)
+    checks++
+  }
+
+  // A third test appears on both sides, so it cannot explain the failure.
+  const cases = [
+    ['load timezone','render date','write log'],
+    ['__proto__','constructor','toString'],
+    ['warm cache','quote','preview']
+  ]
+  for (const [cause,suspect,other] of cases) {
+    const a = row(30,[cause,suspect,other],suspect)
+    const b = row(6,[other,suspect,cause])
+    const c = row(1,[other,cause,suspect],suspect)
+    const d = row(2,[suspect,other,cause])
+    const answer = {suspect,predecessor:cause,bad:30,good:6}
+    check([a,b,c,d],answer,'Use the first observed seeds, not the lowest numbers')
+    check([d,c,b,a],{...answer,bad:1,good:2},'Reverse input order')
+    check([a,c],null,'Consistent failure')
+    check([b,d],null,'Stable passes')
+    check([c,d],null,'Two perfect explanations')
+    check([a,b,row(91,[cause,suspect,other])],null,'Conflicting outcomes')
+    check([a,b,row(91,[cause,other,suspect],other)],null,'Multiple intermittent tests')
+    check([a,b,{...c,seed:a.seed}],null,'Duplicate seeds')
+    check([a,b,row(91,[cause,cause,suspect],suspect)],null,'Repeated test name')
+    check([a,b,row(91,[cause,suspect],suspect)],null,'Missing test')
+    check([a,b,row(91,['unknown',cause,suspect],suspect)],null,'Changed set')
+    check([a,b,{seed:91,checks:[...a.checks.slice(0,2),{name:other,pass:1}]}],null,'Non-boolean')
+    check([a,b,{...c,seed:0}],null,'Invalid seed')
+    check([a,b,{...c,seed:2.1}],null,'Fractional seed')
+  }
+  for (const invalid of [null,{},[],[null],[{seed:1,checks:[]}],[{seed:1,checks:[null]}]])
+    check(invalid,null,'Malformed input')
+
+  const samples = [seeds(30),...planOrders(),...planOrders(true)]
+  for (const sample of samples) {
+    const rows = sample.slice(0,10).map(seed=>run(seed))
+    const bad = rows.find(r=>!r.pass).seed
+    const good = rows.find(r=>r.pass).seed
+    check(rows,{suspect:'price',predecessor:'coupon',bad,good},'Scheduled sample starting at '+sample[0])
+  }
+  return {checks,samples:samples.length}
+}

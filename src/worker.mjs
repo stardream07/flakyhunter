@@ -33,7 +33,10 @@ export function write(name,obj) {
   renameSync(path(name)+'.tmp',path(name))
 }
 const fixture = 'src/fixture.mjs'
-const copied = ['src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+const selectorFile = 'src/select-replay.mjs'
+const hasSelector = existsSync(join(root,selectorFile))
+const copied = [
+  ...(hasSelector ? [selectorFile] : []),'src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
@@ -164,7 +167,17 @@ export async function perform(stage) {
     const rows = sample.slice(0,10).map((s,i)=>attempt(stage,s,i+1))
     if (rows.some(row => row.checks.some(t => !t.pass && (t.actual !== 8000 || t.expected !== 10000))) ||
         !evidence(rows)) throw Error('No matching order dependency')
-    log(stage,{bad:rows.find(r=>!r.pass).seed,good:rows.find(r=>r.pass).seed,failures:rows.filter(r=>!r.pass).length})
+    const bad = rows.find(r=>!r.pass).seed
+    const good = rows.find(r=>r.pass).seed
+    if (hasSelector) {
+      const {selectReplay} = await import(new URL('./select-replay.mjs',import.meta.url).href)
+      const result = selectReplay(structuredClone(rows))
+      if (result?.suspect !== 'price' || result.predecessor !== 'coupon' ||
+          result.bad !== bad || result.good !== good)
+        throw Error('Replay selector could not confirm the fixture evidence')
+    }
+    log(stage,{bad,good,failures:rows.filter(r=>!r.pass).length,
+      selector:hasSelector ? 'selectReplay' : 'fixture-only'})
   } else if (stage === 'reproduce') {
     const {bad,good} = read('scout')
     const rows = [bad,good,bad,good].map((s,i)=>attempt(stage,s,i))

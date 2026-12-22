@@ -144,3 +144,9 @@ Run `.\morning-windows.ps1 -RunId night-20261221-165404` on the updated checkout
 ## Consistent timing checks · 22 December
 
 The scheduler now inspects time gaps inside attempts as well as between batches using the report's interval function. Full runs show the longest stretch and flag new gaps without modifying the schedule. Windows warns about unconfirmed AC power without editing the power plan. Eight scheduler and report tests passed in a JavaScript harness, including a synthetic hour-long pause inside a batch. Windows execution of these updates remains unverified.
+
+## Local Tirion development session · 22 December
+
+Use `.\night-windows.ps1 -Mode Scout` before starting another shift. The launcher passes the replay task to the interactive Build session, checks scope, runs 81 selector checks plus the normal regressions and commits only src/select-replay.mjs locally if they pass. It does not push. Resume partial work with the same command when that is the only untracked change. Review any existing file before executing its tests. The worker includes the selector in the session fingerprint and candidate checks when present. The fixture guard still applies.
+
+The contract passed against an independent in-memory reference and rejected an always-null selector, hardcoded answer and input mutation. The actual selector must still be written and demonstrated in local Tirion. The primary-tool requirement has not been established. Keep the development recording and actual commit for review.
