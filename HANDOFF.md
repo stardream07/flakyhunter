@@ -136,3 +136,7 @@ The scheduler now saves the child status, signal, recognized system error code a
 The owner's PowerShell summary at 29a7cdc confirmed 28 verified batches, 0 deferred, 840 candidate orders, 6,720 checks, 143 baseline scan failures, reuse verified and zero new Tirion requests. The original 27 spanned 11:25:35.645 to 19:41:16.485 UTC on 21 December. The reported maximum gap was 3,610,016 ms. The last batch was recovered separately from 07:28:08.768 to 07:30:58.151 UTC on 22 December. The runner kept eligibleForReview false and the candidate gate pending.
 
 The console confirms these totals. The original files are on the owner's computer. The new audit checks those files locally and exports a reduced log. Do not combine the recovery with the original interval or infer six hours without intervention from the span alone. The event FAQ sets a hands-off requirement. The 17-minute threshold is a local diagnostic. Synthetic tests check separation, gap detection, invalid totals, mismatched records and redaction. They are not event evidence.
+
+## Morning report · 22 December
+
+Run `.\morning-windows.ps1 -RunId night-20261221-165404` on the updated checkout with the existing local files. A new review directory contains morning.html and night-log.json. The page uses the same Momo artwork as the replay and shows the actual failed order, totals, gaps and recovery. It has no scripts or network requests. The Windows launcher and the original records remain untested in this managed session.

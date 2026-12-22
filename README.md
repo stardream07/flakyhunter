@@ -76,7 +76,7 @@ Recovery saves and verifies a private copy of the original state and ledger unde
 
 ### Inspect a completed night
 
-From the project root, run `node tools/morning.mjs SHIFT_ID`. The audit reads the saved ledger and checkpoint. For a last-slot recovery it also checks the original snapshot and separates the later work. It does not launch agents, modify records, publish files or change eligibility. The new review directory holds `night-log.json` with UTC events, test orders, counts and timing gaps. Review it before sharing and keep the original files private.
+On Windows, run `.\morning-windows.ps1 -RunId SHIFT_ID` from the project root to open Momo’s morning report. On any platform, `node tools/morning.mjs SHIFT_ID` prints the local paths. The static HTML includes the failing seed, matching candidate result, timing gaps, per-batch details and a link to the log. The audit reads the saved ledger and checkpoint. For a last-slot recovery it also checks the original snapshot and separates the later work. It does not launch agents, modify records, publish files or change eligibility. The new review directory holds `night-log.json` with UTC events, test orders, counts and timing gaps. Review it before sharing and keep the original files private.
 
 The project highlights silences longer than the 15-minute cadence plus two minutes. This is a local diagnostic. The [event FAQ](https://www.wemakedevs.org/hackathons/nightshift) asks for six consecutive hours without human input. Check what actually happened during any gaps. Neither intent nor human intervention can be established from timestamps alone. To test the audit in isolation, run `node --test tools/audit.test.mjs`.
 

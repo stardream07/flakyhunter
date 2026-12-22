@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { order, run, allowed } from '../src/hunt.mjs'
 import { planOrders, cadence } from '../src/schedule.mjs'
+import { renderReport } from './report.mjs'
 import { audit, intervals } from './audit.mjs'
 
 const stamp = n => new Date(n).toISOString()
@@ -56,4 +57,13 @@ test('the recovery never extends the original interval and arbitrary inputs stay
   assert.throws(()=>audit({...data,ledger:''}))
   assert.throws(()=>audit({...data,snapshot:null}))
   assert.throws(()=>audit({...data,morning:{...data.morning,checks:0}}))
+})
+
+test('static report carries the recovery disclosure and leaves private fields out',()=>{
+  const html = renderReport(audit(sample()))
+  assert.equal(html.includes('Batch 28 was verified separately'),true)
+  assert.equal(html.includes('private details'),false)
+  assert.equal(html.includes('night-log.json'),true)
+  assert.equal(html.includes('<script'),false)
+  assert.equal(html.includes('6,720'),true)
 })
