@@ -1,7 +1,7 @@
-Implement Scout's general replay selector. Create only src/select-replay.mjs in this project. Export a synchronous function selectReplay(rows). Use pure JavaScript without imports, side effects or hardcoded test names. Do not mutate the input.
+The shipped Scout implementation is src/select-replay.mjs. Review it against the following contract.
 
 Each row contains a unique positive safe integer seed and an ordered checks array of objects with a nonempty string name and boolean pass. All rows must have the same set of unique test names. Ignore additional metadata.
 
 Exactly one test must both pass and fail across rows. All other tests must always pass. Find the unique other test which precedes the suspect on every failure and follows it on every pass. Return an object with suspect and predecessor names, bad equal to the first failing seed, and good equal to the first passing seed. Return null for invalid input, duplicate seeds, no unique suspect, no perfect match or multiple matches.
 
-Run node tools/check-scout.mjs and fix this file until the checks pass. Do not edit tests, install packages or use Git. Explain the solution briefly and stop.
+Without changing the implementation, find one small counterexample that violates this contract or identify a case the current suite fails to cover. Explain the expected result. If you propose an extra regression, keep the existing assertions intact. Do not install packages or use Git.

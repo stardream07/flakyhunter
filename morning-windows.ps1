@@ -12,6 +12,7 @@ try {
   $file = Join-Path $folder 'night-log.json'
   $log = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
   $longest = [TimeSpan]::FromMilliseconds($log.timing.longest.ms)
+  Write-Host "Scout matched both seeds in $($log.rows.Count) saved batches. Baseline failures: $($log.baselineFailures)."
   Write-Host "Verified $($log.verified) batches, $($log.checks) checks."
   Write-Host "Longest stretch within local timing tolerance: $longest"
   Write-Host "Gaps longer than 17 minutes: $($log.timing.gaps.Count)"

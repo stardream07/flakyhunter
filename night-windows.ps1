@@ -10,18 +10,26 @@ if ($VerifiedOrigin -and $Mode -notin @('LiveRehearsal','Overnight','Full')) {
   throw 'VerifiedOrigin requires LiveRehearsal, Overnight or Full.'
 }
 if (!(Test-Path -LiteralPath 'node_modules\.bin\omega.cmd')) { throw 'Run .\setup-windows.ps1 first.' }
-$selector = 'src/select-replay.mjs'
-function Test-HuntScoutScope {
-  $changes = @(& git.exe status --porcelain --untracked-files=all)
-  return ($LASTEXITCODE -eq 0 -and $changes.Count -eq 1 -and $changes[0] -ceq "?? $selector")
+# Run committed code and, optionally, recheck an existing shift. Never dispatch a model or shift here.
+if ($Mode -eq 'Scout') {
+  & node.exe tools/check-scout.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'Scout contract failed.' }
+  & node.exe --test tools/audit.test.mjs tools/scout-source.test.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'Report or draft tests failed.' }
+  & npm.cmd test
+  if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
+  if ($PSBoundParameters.ContainsKey('RunId')) {
+    & .\morning-windows.ps1 -RunId $RunId
+  }
+  return
 }
 $dirty = & git.exe status --porcelain
 if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the Git checkout.' }
-if ($dirty -and !($Mode -eq 'Scout' -and (Test-HuntScoutScope))) {
+if ($dirty) {
   if (@($dirty).Count -eq 1 -and $dirty -ceq ' M tools/local.toml') {
     throw 'Only tools/local.toml changed. Save it locally with git stash push -m "Local Tirion settings" -- tools/local.toml and retry.'
   }
-  throw 'Start from a clean Git checkout. Check git status --short. Scout can resume with only its untracked selector.'
+  throw 'Start from a clean Git checkout. Check git status --short.'
 }
 function Stop-HuntShift([string]$Id) {
   $statePath = Join-Path $PSScriptRoot "runs\$Id\handover\state.json"
@@ -115,7 +123,6 @@ try {
       Write-Host 'Local model found: qwen2.5-coder:3b. Tirion offline mode enabled.'
     }
     if ($Mode -in @('ScoutDraft','ScoutRecover')) {
-      if (Test-Path -LiteralPath $selector) { throw 'Existing selector left untouched. Review it before continuing.' }
       if ($Mode -eq 'ScoutRecover') {
         & node.exe tools/draft-scout.mjs --recover
       } else {
@@ -123,30 +130,6 @@ try {
       }
       if ($LASTEXITCODE -eq 2) { return }
       if ($LASTEXITCODE -ne 0) { throw 'Scout draft failed. No automatic retry or commit.' }
-    } elseif ($Mode -eq 'Scout') {
-      $brief = (Get-Content -LiteralPath 'docs/scout-task.txt' -Raw) -replace '\s+', ' '
-      if (Test-Path -LiteralPath $selector) {
-        if (!(Test-HuntScoutScope)) { throw 'Scout is already tracked. Use Develop to review it.' }
-        $brief = $brief.Replace('Create only', 'Review and fix only')
-      }
-      Write-Host 'Tirion will open in Build mode with the Scout task. Review the change before exiting Tirion.'
-      Write-Host 'After exit, only a passing single-file Scout change will be committed locally. No push.'
-      & tirion.exe --mode build $brief
-      if ($LASTEXITCODE -ne 0) { throw 'Tirion stopped. Review the working tree before continuing.' }
-    }
-    if ($Mode -in @('Scout','ScoutDraft','ScoutRecover')) {
-      if (!(Test-Path -LiteralPath $selector -PathType Leaf)) { throw 'No selector written. No commit made.' }
-      if (!(Test-HuntScoutScope)) { throw 'Unexpected changes. Review git status. No commit made.' }
-      & node.exe tools/check-scout.mjs
-      if ($LASTEXITCODE -ne 0) { throw 'Scout checks failed. Keep the file for review. No commit made.' }
-      & npm.cmd test
-      if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed. No commit made.' }
-      if (!(Test-HuntScoutScope)) { throw 'Unexpected changes during tests. No commit made.' }
-      & git.exe add -- $selector
-      if ($LASTEXITCODE -ne 0) { throw 'Could not stage the selector.' }
-      & git.exe commit --only -m 'Select replay orders from observed test outcomes [skip ci]' -- $selector
-      if ($LASTEXITCODE -ne 0) { throw 'Local commit failed. Inspect git status.' }
-      Write-Host 'Scout committed locally. Review the commit before publishing.'
       return
     }
     if ($Mode -eq 'Develop') {

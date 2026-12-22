@@ -1,16 +1,15 @@
 import ts from 'typescript'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { completedText } from '../src/results.mjs'
 import { recoverScout } from './scout-history.mjs'
 import { draftSource, prompt, replySummary } from './scout-source.mjs'
 
-const target = 'src/select-replay.mjs'
 if (process.env.TIRION_OFFLINE !== '1' || process.env.OLLAMA_HOST !== '127.0.0.1:11434')
   throw Error('Use night-windows.ps1 -Mode ScoutDraft in offline mode.')
-if (!process.stdin.isTTY || existsSync(target)) throw Error('Use an interactive terminal with no existing selector.')
+if (!process.stdin.isTTY) throw Error('Use an interactive terminal.')
 mkdirSync('runs',{recursive:true})
 const recovering = process.argv[2]==='--recover'
 const dir = mkdtempSync(join('runs',recovering?'scout-review-':'scout-draft-'))
@@ -51,7 +50,7 @@ function request() {
 
 function node(args) {
   const result = spawnSync(process.execPath,args,{stdio:'inherit',timeout:30000})
-  if (result.error || result.status!==0) throw Error('Draft check failed. Nothing installed. Inspect '+draft)
+  if (result.error || result.status!==0) throw Error('Draft check failed. Inspect '+draft)
 }
 
 try {
@@ -72,14 +71,13 @@ try {
   console.log('Expect only input validation and replay logic. Reject unexpected operations.')
   const reader = createInterface({input:process.stdin,output:process.stdout})
   let answer
-  try { answer = await reader.question('Type TEST to run the code and install it only if it passes. Enter skips: ') }
+  try { answer = await reader.question('Type TEST to test this private draft only. Enter skips: ') }
   finally { reader.close() }
   if (answer.trim() === 'TEST') {
     if (readFileSync(draft,'utf8') !== source) throw Error('Draft changed during review')
     node(['tools/check-scout.mjs',draft])
     if (readFileSync(draft,'utf8') !== source) throw Error('Draft changed during validation')
-    writeFileSync(target,source,{flag:'wx'})
-    console.log('Installed the checked selector. Running regressions next.')
+    console.log('Draft passed. The tracked selector is unchanged. Review locally at',draft)
   } else {
     console.log('Draft kept locally at',draft)
     process.exitCode=2

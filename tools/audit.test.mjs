@@ -66,4 +66,29 @@ test('static report carries the recovery disclosure and leaves private fields ou
   assert.equal(html.includes('night-log.json'),true)
   assert.equal(html.includes('<script'),false)
   assert.equal(html.includes('6,720'),true)
+  assert.equal(html.includes('280 baseline orders'),true)
+  assert.equal(html.includes('143 of 143 failed'),true)
+  assert.equal(html.includes('137 of 137 passed'),true)
+  assert.equal(html.includes('Retrospective check'),true)
+})
+
+test('reconciles both seeds and rejects contradictory observations even with the same totals',()=>{
+  const data = sample()
+  const original = JSON.stringify(data)
+  const review = audit(data)
+  assert.equal(JSON.stringify(data),original)
+  for (const {index,replay} of review.rows) {
+    const {bad,good} = data.state.batches[index].before
+    assert.deepEqual(replay,{suspect:'price',predecessor:'coupon',bad,good})
+  }
+  // Swap a later pass and failure. Keep the first seeds, aggregate counts and ledger consistent.
+  const attempts = data.state.batches[0].attempts.slice(0,10)
+  const later = attempts.slice(1+Math.max(attempts.findIndex(a=>a.verdict==='pass'),
+    attempts.findIndex(a=>a.verdict==='fail')))
+  const pass = later.find(a=>a.verdict==='pass')
+  const fail = later.find(a=>a.verdict==='fail')
+  for (const k of ['failures','verdict','exitCode']) [pass[k],fail[k]] = [fail[k],pass[k]]
+  const {revision} = data.state.identity
+  data.ledger = data.state.batches.map(b=>JSON.stringify({revision,...b})).join('\n')
+  assert.throws(()=>audit(data),/Scout disagreement/)
 })

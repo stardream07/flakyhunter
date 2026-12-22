@@ -1,3 +1,4 @@
+import { selectReplay } from '../src/select-replay.mjs'
 import { order, allowed } from '../src/hunt.mjs'
 import { batchCount, intervals, timestamp, planOrders } from '../src/schedule.mjs'
 
@@ -41,12 +42,19 @@ function cleanBatch(b,index,plan,start,marks) {
   const failures = scan.filter(a=>!a.pass)
   requireEvidence(scan.every((a,i)=>a.seed===plan[i]) && failures.length===b.before.failures &&
     failures[0]?.seed===b.before.bad && scan.find(a=>a.pass)?.seed===b.before.good,'Baseline mismatch')
+  // Run today's selector on the saved baseline alone. Keep historical decisions separate.
+  const observations = b.attempts.slice(0,10).map(({seed,order,failures})=>({
+    seed,checks:order.map(name=>({name,pass:!failures.some(f=>f.name===name)}))
+  }))
+  const replay = selectReplay(observations)
+  requireEvidence(replay?.suspect==='price' && replay.predecessor==='coupon' &&
+    replay.bad===b.before.bad && replay.good===b.before.good,'Scout disagreement at batch '+(index+1))
   if (verified) requireEvidence(!pool.size && b.decision?.accepted === true &&
     b.decision.scout === 'coupon-before-price' && b.decision.smith === 'fresh-cart' &&
     b.after?.passed===30 && b.after.checks===240 && b.after.suite==='passed' &&
     b.change?.patch===allowed && ['Tirion','Tirion reuse'].includes(b.change.mode),'Unverified change')
   else requireEvidence(!b.change && !b.after,'Inconsistent deferred record')
-  return {index,start,end:b.ended,failures:failures.length,outcome:b.outcome,
+  return {index,start,end:b.ended,failures:failures.length,outcome:b.outcome,replay,
     mode:verified ? b.change.mode : null,checks:verified ? 240 : 0,events}
 }
 

@@ -55,6 +55,21 @@ function timeline(t) {
     '</div><div class="ends"><span>'+day(t.start)+' · '+clock(t.start)+'</span><span>'+
     day(t.end)+' · '+clock(t.end)+'</span></div>'
 }
+function scoutProof(rows) {
+  const scans = rows.flatMap(b=>b.events.slice(0,10))
+  const failed = scans.filter(a=>!a.pass).length
+  return `<section class="scout">
+    <small>Scout · Retrospective check of saved orders</small>
+    <h2>Which test changed the price?</h2>
+    <p>Scout checked all ${scans.length} baseline orders. Only <strong>coupon</strong> came before <strong>price</strong> on every failure and after it on every pass.</p>
+    <div class="grid">
+      <div class="diff"><strong>coupon → price</strong><br><span class="bad">${failed} of ${failed} failed · ₹80</span></div>
+      <div class="diff"><strong>price → coupon</strong><br><span class="ok">${scans.length-failed} of ${scans.length-failed} passed · ₹100</span></div>
+    </div>
+    <small>Both selected replay seeds match the original record in all ${rows.length} batches. This check uses the saved results and adds no time to the run.</small>
+  </section>`
+}
+
 function proof(rows) {
   const first = rows.find(b=>b.outcome==='verified')
   if (!first) return '<p>No approved patch was verified.</p>'
@@ -94,6 +109,7 @@ article{font-size:14px;color:#cecae4}article b{display:block;color:#98f4d8;font-
 .track i{position:absolute;background:repeating-linear-gradient(125deg,#fdc678 0 5px,#b87342 5px 8px);height:100%}
 .ends,footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.bad,del{color:#ffa4ae}.ok,ins,a{color:#98f4d8}
 .diff{background:#101023;padding:12px;border-radius:8px;font:14px/1.8 monospace;margin-bottom:16px;overflow-wrap:anywhere}
+.scout{margin:14px 0}.scout .diff{margin:0}
 del,ins{display:block;text-decoration:none}.order{font-size:14px;color:#c6c3e0}.order b,.warn{color:#ffcf87}
 hr{border:0;border-top:1px solid #45436a;margin:18px 0}summary{cursor:pointer}li{margin:4px 0}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:left}
@@ -104,6 +120,7 @@ td,th{padding:9px;border-bottom:1px solid #39375a}footer{margin-top:14px}
 <header><small>Flakehunter · ${day(t.start)}</small><h1>Momo’s morning report</h1>
 <p>${r?'The final batch ran separately after an interruption.':'The scheduled run ended.'} ${data.verified===rows.length?'Every candidate order passed.':'Review deferred batches below.'}</p>${portrait()}</header>
 <div class="stats">${stats.map(([n,label])=>'<article><b>'+n+'</b>'+label+'</article>').join('')}</div>
+${scoutProof(rows)}
 <section><small>Original run · UTC</small><h2>${elapsed(t.spanMs)} from first to last record</h2>
 ${timeline(t)}
 <p><span class="ok">Longest stretch · ${elapsed(t.longest.ms)}</span> &nbsp; <span class="warn">${t.gaps.length} ${t.gaps.length===1?'gap':'gaps'} over 17 minutes</span></p>
@@ -117,8 +134,8 @@ ${r?`<p class="warn">Interrupted ${day(r.interrupted)} at ${clock(r.interrupted)
 <hr><p>Candidate SonarQube gate · <span class="warn">Pending</span><br>Runner review flag · ${data.eligibleForReview?'Yes':'No'}</p>
 <p>Inspect the diff and check the quality gate before merging. The original fixture is unchanged.</p></section></div>
 <details><summary>Inspect all ${rows.length} batches</summary><div class="scroll"><table>
-<thead><tr><th>Batch</th><th>Start UTC</th><th>End UTC</th><th>Baseline fails</th><th>Checks</th><th>Result</th></tr></thead><tbody>
-${rows.map(b=>`<tr><td>${b.index+1}${r?.slot===b.index?' · recovery':''}</td><td>${clock(b.start)}</td><td>${clock(b.end)}</td><td>${b.failures}/10</td><td>${b.checks}</td><td>${b.outcome}</td></tr>`).join('')}
+<thead><tr><th>Batch</th><th>Start UTC</th><th>End UTC</th><th>Baseline fails</th><th>Fail seed</th><th>Pass seed</th><th>Checks</th><th>Result</th></tr></thead><tbody>
+${rows.map(b=>`<tr><td>${b.index+1}${r?.slot===b.index?' · recovery':''}</td><td>${clock(b.start)}</td><td>${clock(b.end)}</td><td>${b.failures}/10</td><td>${b.replay.bad}</td><td>${b.replay.good}</td><td>${b.checks}</td><td>${b.outcome}</td></tr>`).join('')}
 </tbody></table></div></details>
 <footer><span>Revision · ${data.revision.slice(0,12)}</span><a href="night-log.json">Open timestamped log ↗</a></footer>
 </main></body></html>`
