@@ -51,6 +51,20 @@ export function checkSelector(selectReplay) {
   check([row(1234,pair,'testB'),row(5678,pair,'testA'),row(91011,pair)],null,
     'Two intermittent tests in a fixed order')
 
+  // From the second offline Tirion example. The order never changes, but the failing test does.
+  const triple = ['test001','test002','test003']
+  check([row(1,triple),row(2,triple,'test001'),row(3,triple,'test002')],null,
+    'Tirion example with multiple suspects')
+  const bad = row(98,pair,'testB'), good = row(7,[...pair].reverse())
+  check([good,bad],{suspect:'testB',predecessor:'testA',bad:98,good:7},'Two tests, pass first')
+  check([good,{...bad,checks:bad.checks.map(t=>({...t,pass:false}))}],null,'Two failures at once')
+  check([good,{...bad,seed:Number.MAX_SAFE_INTEGER+1}],null,'Unsafe integer')
+  check([good,{...bad,checks:[null,bad.checks[1]]}],null,'Null check in valid-length list')
+  check([row(1,['  ','testB'],'testB'),row(2,['testB','  '])],null,'Blank predecessor')
+  check([good,row(22,pair)],null,'Passing orders on both sides')
+  check([{...bad,pass:true},{...good,pass:false}],{suspect:'testB',predecessor:'testA',bad:98,good:7},
+    'Ignore contradictory row metadata')
+
   const samples = [seeds(30),...planOrders(),...planOrders(true)]
   for (const sample of samples) {
     const rows = sample.slice(0,10).map(seed=>run(seed))

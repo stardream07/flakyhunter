@@ -168,3 +168,9 @@ The owner stashed tools/local.toml, pulled b1c80ed and reached the local offline
 Next run `.\night-windows.ps1 -Mode ScoutRecover` before creating another draft. Recovery looks for the latest draft's local reply or one matching completed Tirion session and makes no inference call. Keep the export and raw reply private. Review generated code before authorizing tests. If recovery fails, record the format summary or short error only. No Tirion implementation has passed the contract yet.
 
 Four response and recovery tests, six existing result tests and the 82 reference checks passed in a JavaScript harness. Eleven simulated recovery paths included success, missing and ambiguous sessions, mismatched prompts, a tool request, a declined review and a failed check. These simulations stubbed the file system, CLI, compiler and subprocesses. Windows session export compatibility is still unconfirmed.
+
+## Scout inference implemented · 22 December
+
+The owner's local Tirion session export confirmed that the second answer was a JSON invocation with a fixed three-test order and two distinct failing tests. Codex adapted that example into a negative regression and implemented the selector. No Tirion-authored JavaScript was recovered. The Windows session export worked, though automatic prompt matching did not.
+
+Scout now requires one intermittent test and exactly one matching predecessor. The worker records both names and the first observed failure and pass seeds. Existing numeric and cart-specific repair guards still apply. In-memory JavaScript checks passed for 90 contract cases, three regression cases and an independent exhaustive comparison over 110,592 combinations of three orders and outcomes on three tests. Native Windows Vitest and execution on the owner's saved observations remain to be confirmed. No previous shift was rerun or reclassified.
