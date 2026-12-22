@@ -147,6 +147,12 @@ The scheduler now inspects time gaps inside attempts as well as between batches 
 
 ## Local Tirion development session · 22 December
 
-Use `.\night-windows.ps1 -Mode Scout` before starting another shift. The launcher passes the replay task to the interactive Build session, checks scope, runs 81 selector checks plus the normal regressions and commits only src/select-replay.mjs locally if they pass. It does not push. Resume partial work with the same command when that is the only untracked change. Review any existing file before executing its tests. The worker includes the selector in the session fingerprint and candidate checks when present. The fixture guard still applies.
+The original `.\night-windows.ps1 -Mode Scout` remains available. The launcher passes the replay task to the interactive Build session, checks scope, runs 82 selector checks plus the normal regressions and commits only src/select-replay.mjs locally if they pass. It does not push. Resume partial work with the same command when that is the only untracked change. Review any existing file before executing its tests. The worker includes the selector in the session fingerprint and candidate checks when present. The fixture guard still applies.
 
 The contract passed against an independent in-memory reference and rejected an always-null selector, hardcoded answer and input mutation. The actual selector must still be written and demonstrated in local Tirion. The primary-tool requirement has not been established. Keep the development recording and actual commit for review.
+
+## Scout draft recovery · 22 December
+
+The interactive session reported zero tool calls. Its reply described an invocation with two intermittent tests. That input now has a regression case expecting null. No selector implementation was present in the reply.
+
+Next use `.\night-windows.ps1 -Mode ScoutDraft`. Codex supplied validation and the development launcher. Tirion must still produce the inference function. Review the full code before typing TEST. No automatic retries, downloads, pushes or shift launches in this mode. Keep drafts private. The two draft tests, six existing result tests and 82 selector checks with a temporary reference passed in an in-memory JavaScript harness. The PowerShell launcher, TypeScript parse step and real model output still need local verification.

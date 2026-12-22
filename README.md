@@ -38,6 +38,7 @@ The Windows launcher checks the local model list directly. A live shift preloads
 | Command in PowerShell | What it does |
 | --- | --- |
 | `.\night-windows.ps1 -Mode Rehearse` | Two fast preset batches to exercise the scheduler |
+| `.\night-windows.ps1 -Mode ScoutDraft` | Request one offline inference function from Tirion, review the code, then test it locally |
 | `.\night-windows.ps1 -Mode Scout` | Open local Tirion Build with the replay selector task, then test and commit only that new file on success |
 | `.\night-windows.ps1 -Mode Develop` | Opens local Tirion for development. Start with [the Scout task](docs/scout-task.txt) and review the proposed code |
 | `.\night-windows.ps1 -Mode LiveRehearsal` | Verify a local Tirion proposal and its reuse in two to four batches |
@@ -64,6 +65,10 @@ A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plu
 3. Open `runs/<shift>/handover/morning.json` and review `shift.jsonl`. Each batch has a `report.json` under `runs/<shift>-b00` through `-b27`. Only verified batches have a repair journal. The `reviewQueue` lists deferred batches. These contribute zero candidate orders and checks. The summary counts all completed requests in `tirionRequests`, verified originals in `tirionRepairs`, and both explicit no-change decisions and format rejections in `tirionHolds`. A restart, short run, large gap or rehearsal cannot qualify as uninterrupted. Inspect for human intervention separately. Keep raw runs private.
 
 ### Build Scout with Tirion
+
+If Build printed a tool call without writing a file, exit Tirion and use `.\night-windows.ps1 -Mode ScoutDraft` from a clean checkout with Ollama running and the model installed. This makes one offline request in Ask mode with a four-minute limit. A progress line appears every 15 seconds. The launcher provides the input validation and asks Tirion for the inference logic. JSON tool requests and incomplete answers are rejected.
+
+Read the whole draft before typing `TEST`. The checks execute generated JavaScript with your user permissions. Format and syntax checks do not isolate the code. Press Enter to leave a valid draft under the ignored runs directory without executing it. After approval, the draft must pass 82 selector checks before installation. The launcher checks the installed file and runs regressions before a local commit. It never pushes or starts a shift. Run `node --test tools/scout-source.test.mjs` for the response handling tests.
 
 From a clean checkout with Ollama running, run `.\night-windows.ps1 -Mode Scout`. This opens the local interactive Tirion session with [the task](docs/scout-task.txt). Capture the real work for the demo. Inspect the proposed implementation of `src/select-replay.mjs` and test results before exiting. The launcher runs `node tools/check-scout.mjs` and the regression suite, then commits the single new file locally if the scope and tests pass. It does not push. A failed attempt can resume with only the untracked selector present. Use `git show --stat HEAD` to inspect the commit. Do not publish transcripts or tokens.
 

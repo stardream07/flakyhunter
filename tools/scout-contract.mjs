@@ -47,6 +47,10 @@ export function checkSelector(selectReplay) {
   for (const invalid of [null,{},[],[null],[{seed:1,checks:[]}],[{seed:1,checks:[null]}]])
     check(invalid,null,'Malformed input')
 
+  const pair = ['testA','testB']
+  check([row(1234,pair,'testB'),row(5678,pair,'testA'),row(91011,pair)],null,
+    'Two intermittent tests in a fixed order')
+
   const samples = [seeds(30),...planOrders(),...planOrders(true)]
   for (const sample of samples) {
     const rows = sample.slice(0,10).map(seed=>run(seed))

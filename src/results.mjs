@@ -71,7 +71,7 @@ function label(text) {
   return answer.toLowerCase().replace(/[.]$/,'')
 }
 
-export function tirionChoice(proc) {
+export function completedText(proc) {
   if (proc.error?.code === 'ETIMEDOUT' || proc.status === 143) throw Error('Tirion timeout')
   if (proc.error?.code === 'ENOENT') throw Error('Tirion executable missing')
   if (proc.error || proc.signal) throw Error('Tirion process error')
@@ -85,7 +85,12 @@ export function tirionChoice(proc) {
     throw Error(refusal(proc,result))
   if (result?.outcome?.status !== 'completed') throw Error('Incomplete Tirion result')
   if (result.structured_output != null) throw Error('Tirion answer outside choices')
-  return label(result.final_text)
+  if (typeof result.final_text !== 'string' || !result.final_text.trim()) throw Error('Incomplete Tirion result')
+  return result.final_text
+}
+
+export function tirionChoice(proc) {
+  return label(completedText(proc))
 }
 
 // Only nonempty text from an otherwise completed CLI call may be held for format review.
