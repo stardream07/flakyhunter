@@ -18,7 +18,10 @@ function Test-HuntScoutScope {
 $dirty = & git.exe status --porcelain
 if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the Git checkout.' }
 if ($dirty -and !($Mode -eq 'Scout' -and (Test-HuntScoutScope))) {
-  throw 'Start from a clean Git checkout. Scout can resume with only its untracked selector.'
+  if (@($dirty).Count -eq 1 -and $dirty -ceq ' M tools/local.toml') {
+    throw 'Only tools/local.toml changed. Save it locally with git stash push -m "Local Tirion settings" -- tools/local.toml and retry.'
+  }
+  throw 'Start from a clean Git checkout. Check git status --short. Scout can resume with only its untracked selector.'
 }
 function Stop-HuntShift([string]$Id) {
   $statePath = Join-Path $PSScriptRoot "runs\$Id\handover\state.json"
@@ -77,11 +80,17 @@ try {
     $env:Path = "$env:LOCALAPPDATA\Programs\tirion;$env:LOCALAPPDATA\Programs\Ollama;$env:Path"
     $env:TIRION_OFFLINE = '1'
     $env:TIRION_DISABLE_TELEMETRY = '1'
-    $env:TIRION_SETTINGS_PATH = Join-Path $PSScriptRoot 'tools\local.toml'
     $env:OLLAMA_HOST = '127.0.0.1:11434'
     if (!(Get-Command ollama.exe -ErrorAction SilentlyContinue)) { throw 'Install Ollama for Windows from https://ollama.com/download/windows and start it.' }
     if (!(Get-Command tirion.exe -CommandType Application -ErrorAction SilentlyContinue)) { throw 'Tirion CLI missing. Run .\setup-windows.ps1 first.' }
-    if (!(Test-Path -LiteralPath $env:TIRION_SETTINGS_PATH -PathType Leaf)) { throw 'Missing tools\local.toml. Check your local checkout.' }
+    # A Tirion session may write preferences. Keep its writable copy out of the tracked inputs.
+    $template = Join-Path $PSScriptRoot 'tools\local.toml'
+    if (!(Test-Path -LiteralPath $template -PathType Leaf)) { throw 'Missing tools\local.toml. Check your local checkout.' }
+    $settingsDirectory = Join-Path $PSScriptRoot ('runs\.tirion-settings\' + [guid]::NewGuid().ToString('N'))
+    [void][System.IO.Directory]::CreateDirectory($settingsDirectory)
+    $settingsFile = Join-Path $settingsDirectory 'local.toml'
+    [System.IO.File]::Copy($template, $settingsFile, $false)
+    $env:TIRION_SETTINGS_PATH = $settingsFile
 
     # A telemetry sender failure can make doctor exit nonzero even when both network checks pass.
     # Check the loopback service directly. The actual Tirion request still has to succeed.

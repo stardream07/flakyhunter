@@ -50,7 +50,11 @@ If PowerShell scripts are blocked and the prerequisites and model are already in
 ```powershell
 $env:TIRION_OFFLINE = '1'
 $env:TIRION_DISABLE_TELEMETRY = '1'
-$env:TIRION_SETTINGS_PATH = (Resolve-Path .\tools\local.toml).Path
+$settingsDir = Join-Path $PWD.Path ('runs\.tirion-settings\' + [guid]::NewGuid().ToString('N'))
+[void][System.IO.Directory]::CreateDirectory($settingsDir)
+$settingsFile = Join-Path $settingsDir 'local.toml'
+[System.IO.File]::Copy((Resolve-Path .\tools\local.toml).Path, $settingsFile, $false)
+$env:TIRION_SETTINGS_PATH = $settingsFile
 $env:OLLAMA_HOST = '127.0.0.1:11434'
 ollama.exe pull qwen2.5-coder:3b
 if ($LASTEXITCODE -ne 0) { throw 'Ollama pull failed.' }
@@ -65,6 +69,8 @@ A full shift schedules 28 batches 15 minutes apart, about 6 hours 45 minutes plu
 3. Open `runs/<shift>/handover/morning.json` and review `shift.jsonl`. Each batch has a `report.json` under `runs/<shift>-b00` through `-b27`. Only verified batches have a repair journal. The `reviewQueue` lists deferred batches. These contribute zero candidate orders and checks. The summary counts all completed requests in `tirionRequests`, verified originals in `tirionRepairs`, and both explicit no-change decisions and format rejections in `tirionHolds`. A restart, short run, large gap or rehearsal cannot qualify as uninterrupted. Inspect for human intervention separately. Keep raw runs private.
 
 ### Build Scout with Tirion
+
+The Windows launcher gives Tirion a fresh settings copy under ignored `runs/.tirion-settings/` on each live launch. Keep these files private. If an earlier session left only ` M tools/local.toml` in `git status --short`, use `git stash push -m "Local Tirion settings" -- tools/local.toml` to save your changes locally and return to the project template. Check `git stash list` for the saved entry. Review custom settings privately before reapplying them. Stashing does not touch ignored run evidence.
 
 If Build printed a tool call without writing a file, exit Tirion and use `.\night-windows.ps1 -Mode ScoutDraft` from a clean checkout with Ollama running and the model installed. This makes one offline request in Ask mode with a four-minute limit. A progress line appears every 15 seconds. The launcher provides the input validation and asks Tirion for the inference logic. JSON tool requests and incomplete answers are rejected.
 

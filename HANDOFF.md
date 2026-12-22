@@ -156,3 +156,7 @@ The contract passed against an independent in-memory reference and rejected an a
 The interactive session reported zero tool calls. Its reply described an invocation with two intermittent tests. That input now has a regression case expecting null. No selector implementation was present in the reply.
 
 Next use `.\night-windows.ps1 -Mode ScoutDraft`. Codex supplied validation and the development launcher. Tirion must still produce the inference function. Review the full code before typing TEST. No automatic retries, downloads, pushes or shift launches in this mode. Keep drafts private. The two draft tests, six existing result tests and 82 selector checks with a temporary reference passed in an in-memory JavaScript harness. The PowerShell launcher, TypeScript parse step and real model output still need local verification.
+
+## Windows settings isolation · 22 December
+
+Git on the owner's PC reported only an unstaged tools/local.toml change after the interactive session. The first ScoutDraft attempt therefore stopped before model execution. Save that file with the path-specific stash command in the README. The launcher now passes a per-launch copy of the template under ignored runs/.tirion-settings/ to Tirion. The original clean checkout and single-file commit checks still apply. The cause of the earlier edit is unconfirmed. Verify on Windows that the next attempt leaves the template clean.
