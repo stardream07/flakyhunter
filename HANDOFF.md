@@ -4,6 +4,8 @@
 
 Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep this repository private until the owner approves a visibility change. Do not incur charges. All Actions workflows are manual only. Do not dispatch any unless free usage has been confirmed. No hosted shift was started. Never commit tokens, personal paths, private model transcripts or unreviewed run folders. Preserve Momo, the sword, the offline sample and the journal.
 
+For the deadline, remaining decisions and timed demo, start with the [December 23 submission plan](docs/SUBMISSION_PLAN.md). The development history below preserves earlier experiments and failures.
+
 ## Current evidence
 
 | Check | Actual result |
