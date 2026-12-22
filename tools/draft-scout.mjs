@@ -1,7 +1,7 @@
 import ts from 'typescript'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { completedText } from '../src/results.mjs'
 import { recoverScout } from './scout-history.mjs'
@@ -13,7 +13,7 @@ if (!process.stdin.isTTY) throw Error('Use an interactive terminal.')
 mkdirSync('runs',{recursive:true})
 const recovering = process.argv[2]==='--recover'
 const dir = mkdtempSync(join('runs',recovering?'scout-review-':'scout-draft-'))
-const draft = resolve(dir,'select-replay.mjs')
+const draft = join(dir,'select-replay.mjs')
 
 function request() {
   console.log('Requesting JavaScript from local Tirion. Limit: 4 minutes. No file tools required.')
@@ -49,13 +49,14 @@ function request() {
 }
 
 function node(args) {
-  const result = spawnSync(process.execPath,args,{stdio:'inherit',timeout:30000})
+  const env = process.env.SystemRoot ? {SystemRoot:process.env.SystemRoot} : {}
+  const result = spawnSync(process.execPath,args,{env,stdio:'ignore',timeout:30000})
   if (result.error || result.status!==0) throw Error('Draft check failed. Inspect '+draft)
 }
 
 try {
   const reply = recovering ? recoverScout(dir) : completedText(await request())
-  const saved = resolve(dir,'reply.txt')
+  const saved = join(dir,'reply.txt')
   writeFileSync(saved,reply,{flag:'wx',mode:0o600})
   console.log('Private reply saved locally:',saved)
   console.log(replySummary(reply))
@@ -67,7 +68,7 @@ try {
     throw Error('Expected only the two Scout functions. No code executed.')
   writeFileSync(draft,source,{flag:'wx'})
   node(['--check',draft])
-  console.log('Review this draft. It has not run.\n'+source)
+  console.log('Open this file as text and review it before testing:',draft)
   console.log('Expect only input validation and replay logic. Reject unexpected operations.')
   const reader = createInterface({input:process.stdin,output:process.stdout})
   let answer
@@ -75,14 +76,15 @@ try {
   finally { reader.close() }
   if (answer.trim() === 'TEST') {
     if (readFileSync(draft,'utf8') !== source) throw Error('Draft changed during review')
-    node(['tools/check-scout.mjs',draft])
+    node(['tools/check-scout.mjs','--reviewed-draft',basename(dir)])
     if (readFileSync(draft,'utf8') !== source) throw Error('Draft changed during validation')
-    console.log('Draft passed. The tracked selector is unchanged. Review locally at',draft)
+    console.log('Draft passed. The tracked selector is unchanged.')
   } else {
-    console.log('Draft kept locally at',draft)
+    console.log('Draft kept locally without execution.')
     process.exitCode=2
   }
 } catch (error) {
-  console.error(error.message)
+  if (error.code) console.error('Local file or process error. Keep the draft private and review the run folder.')
+  else console.error(error.message)
   process.exitCode=1
 }

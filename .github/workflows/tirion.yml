@@ -19,12 +19,12 @@ jobs:
           package-manager-cache: false
       - name: Install local model and Tirion
         run: bash tools/tirion-lab.sh
-      - name: Ask Tirion to implement Scout for review only
+      - name: Ask Tirion to review the Scout contract
         run: |
           mkdir -p "$RUNNER_TEMP/design"
           cd "$RUNNER_TEMP/design"
-          tirion --mode ask --timeout 540 --prompt "Implement this module. Return JavaScript source only." --prompt-permission-mode fail-on-ask --format result-json < "$GITHUB_WORKSPACE/docs/scout-task.txt" > result.json
-          node -e 'const r = require("./result.json"); console.log("Outcome",r.outcome); if (!r.final_text) process.exit(1); for (const line of r.final_text.slice(0,6000).split("\n")) console.log("Design | "+line.replaceAll("##[",""))'
+          tirion --mode ask --timeout 540 --prompt "Review the following replay contract and propose one additional test case. Do not use tools." --prompt-permission-mode fail-on-ask --format result-json < "$GITHUB_WORKSPACE/docs/scout-task.txt" > result.json
+          node -e 'const r = require("./result.json"); if (r.outcome?.status !== "completed" || !r.final_text?.trim()) process.exit(1); console.log("Tirion returned a review. The private response is omitted.")'
       - name: Try a single model-backed Omega hunt
         if: always() && env.TIRION_SETTINGS_PATH != ''
         run: |

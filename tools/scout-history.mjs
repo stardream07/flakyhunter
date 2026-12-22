@@ -47,7 +47,7 @@ export function recoverScout(outputDir) {
   const id = matches[0].id
   const file = resolve(outputDir,'session.html')
   const report = session('export',id,'--html','--no-tool-outputs','--output',file)
-  console.log('Private session for local review only:',file)
+  console.log('Private session for local review only:',join(outputDir,'session.html'))
   if (report.id!==id || report.redaction?.status!=='complete' || report.atif?.partial)
     throw Error('Incomplete local export. No code selected.')
   const path = join(file+'.atif','trajectory.json')

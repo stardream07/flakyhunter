@@ -81,7 +81,7 @@ The selector needs one test that both passes and fails. Every other test must al
 
 Tirion supplied two examples with multiple intermittent tests. Both are now negative cases. Codex wrote the selector. The installed version needs no generated code. To experiment separately, `ScoutDraft` makes one offline request with a four-minute limit. `ScoutRecover` attempts to load a previously completed answer without a model call. If prompt matching fails, review the local session HTML privately. Keep settings, transcripts and draft files under ignored `runs/`.
 
-Read the complete code before typing `TEST`. Generated drafts run with your user permissions. Press Enter to skip execution. These modes never install, commit or push a draft. Each launch gives Tirion a private settings copy to protect the tracked template.
+Open the displayed relative path in a text editor and read the complete code before typing `TEST`. The launcher keeps the source out of console logs and passes no account tokens from the parent environment to draft tests. These tests still run with your user permissions. Press Enter to skip execution. These modes never install, commit or push a draft. Each launch gives Tirion a private settings copy to protect the tracked template.
 
 ### Recheck an existing Tirion repair
 
