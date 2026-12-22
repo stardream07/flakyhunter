@@ -114,3 +114,7 @@ Open `index.html` directly for Momo, the sword animation, pause, resume, replay 
 ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A later single-word pilot reached the second batch, evidence that the first local Tirion choice passed verification. The later verification shift validated the prior repair's saved evidence before reuse. Primary development with Tirion remains unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
 
 [Hackathon](https://www.wemakedevs.org/hackathons/nightshift) · [Original plan](docs/IMPLEMENTATION_PLAN.md) · [Storyboard](docs/STORYBOARD.md) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion offline mode](https://www.tirioncode.com/docs/local-models/)
+
+## License
+
+Flakehunter is available under the [MIT License](LICENSE).
