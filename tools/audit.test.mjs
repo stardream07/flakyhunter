@@ -18,7 +18,8 @@ test('gaps within a batch break the local timing window without combining disjoi
 
 // In-memory test data only. No records are written or published.
 function sample() {
-  const identity = {key:'example',live:true,rehearsal:false,revision:'a'.repeat(40)}
+  const priorRepair = {id:'private-pilot-b00',checks:240,contract:'factory-word-v3'}
+  const identity = {priorRepair,key:'example',live:true,rehearsal:false,revision:'a'.repeat(40)}
   const batches = planOrders().map((seeds,index)=>{
     const offset = index*cadence+(index>=18 ? 2700000 : 0)
     const time = n=>stamp(offset+n+(index===27 ? 7200000 : 0))
@@ -32,8 +33,8 @@ function sample() {
         exitCode:pass?0:1,verdict:pass?'pass':'fail',
         failures:pass?[]:[{name:'price',expected:10000,actual:8000}]}
     })
-    return {index,started:stamp(offset),ended:time(100),before,attempts,outcome:'verified',
-      after:{passed:30,checks:240,suite:'passed'},change:{mode:'Tirion reuse',patch:allowed},
+    return {index,id:'example-b'+String(index).padStart(2,'0'),started:stamp(offset),ended:time(100),before,attempts,outcome:'verified',
+      after:{passed:30,checks:240,suite:'passed'},change:{mode:'Tirion reuse',reuse:priorRepair.id,patch:allowed},
       decision:{accepted:true,scout:'coupon-before-price',smith:'fresh-cart',extra:'private details'}}
   })
   const interrupted = stamp(27*cadence+3000000)
@@ -42,7 +43,7 @@ function sample() {
   const recovery = {before:{interrupted,revision:identity.revision,spanMs:26*cadence+2700100,checks:6480},
     checks:6720,recoveryStarted:stamp(27*cadence+9900000),recoveryEnded:batches.at(-1).ended}
   const ledger = batches.map(b=>JSON.stringify({revision:identity.revision,...b})).join('\n')
-  const morning = {...identity,verified:28,checks:6720,orders:840,tirionRequests:0,
+  const morning = {...identity,completed:28,deferred:0,tirionRepairs:0,reuseVerified:true,candidateGate:'pending',verified:28,checks:6720,orders:840,tirionRequests:0,
     baselineFailures:batches.reduce((n,b)=>n+b.before.failures,0),eligibleForReview:false}
   return {state,ledger,morning,snapshot,recovery}
 }
@@ -91,4 +92,54 @@ test('reconciles both seeds and rejects contradictory observations even with the
   const {revision} = data.state.identity
   data.ledger = data.state.batches.map(b=>JSON.stringify({revision,...b})).join('\n')
   assert.throws(()=>audit(data),/Scout disagreement/)
+})
+
+function ledgerFor(data) {
+  const {revision} = data.state.identity
+  return data.state.batches.map(b=>JSON.stringify({revision,...b})).join('\n')
+}
+
+test('private repair IDs stay local and fabricated calls, origins and gate claims fail',()=>{
+  const data = sample()
+  assert.equal(JSON.stringify(audit(data)).includes('private-pilot'),false)
+  for (const change of [{tirionRequests:1},{tirionRepairs:1},{candidateGate:'OK'}])
+    assert.throws(()=>audit({...data,morning:{...data.morning,...change}}),/handover|gate status/)
+  data.state.batches[4].change.reuse='another-b00'
+  assert.throws(()=>audit({...data,ledger:ledgerFor(data)}),/origin mismatch/)
+})
+
+test('a live first choice must agree with subsequent reuse and local timing',()=>{
+  const data = sample()
+  const {state,morning} = data
+  delete state.interrupted
+  data.snapshot = data.recovery = null
+  state.identity.priorRepair = null
+  const first = state.batches[0]
+  first.change = {mode:'Tirion',patch:allowed,selection:{status:0,factory:'isolated',contract:'factory-word-v3'}}
+  for (const row of state.batches.slice(1)) row.change.reuse = first.id
+  Object.assign(morning,{priorRepair:null,tirionRequests:1,tirionRepairs:1})
+  data.ledger = ledgerFor(data)
+  assert.equal(audit(data).tirionRequests,1)
+  assert.throws(()=>audit({...data,morning:{...morning,eligibleForReview:true}}),/review or gate/)
+  first.change.selection.factory = 'leaking'
+  assert.throws(()=>audit({...data,ledger:ledgerFor(data)}),/original Tirion choice/)
+})
+
+test('a deferred agent decision contributes no orders, checks or model requests',()=>{
+  const data = sample()
+  const batch = data.state.batches.at(-1)
+  delete batch.change
+  delete batch.after
+  batch.outcome = 'deferred'
+  batch.attempts = batch.attempts.slice(0,15)
+  batch.decision = {scout:'uncertain',smith:'abstain',accepted:false}
+  Object.assign(data.morning,{deferred:1,verified:27,orders:810,checks:6480})
+  data.recovery.checks = 6480
+  data.ledger = ledgerFor(data)
+  const result = audit(data)
+  assert.equal(result.checks,6480)
+  assert.equal(result.tirionRequests,0)
+  assert.equal(result.rows.at(-1).checks,0)
+  batch.selection = {contract:'factory-word-v3',factory:'abstain',status:0}
+  assert.throws(()=>audit({...data,ledger:ledgerFor(data)}),/deferred request/)
 })

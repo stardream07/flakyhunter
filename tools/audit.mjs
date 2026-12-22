@@ -1,6 +1,7 @@
+import { reviewOnlyResult } from '../src/results.mjs'
 import { selectReplay } from '../src/select-replay.mjs'
 import { order, allowed } from '../src/hunt.mjs'
-import { batchCount, intervals, timestamp, planOrders } from '../src/schedule.mjs'
+import { batchCount, intervals, timestamp, planOrders, pilotReady, timing as checkTiming, totals } from '../src/schedule.mjs'
 
 function requireEvidence(ok,message) {
   if (!ok) throw Error('Cannot reconcile evidence. '+message)
@@ -58,11 +59,53 @@ function cleanBatch(b,index,plan,start,marks) {
     mode:verified ? b.change.mode : null,checks:verified ? 240 : 0,events}
 }
 
+function checkDeferral({decision:d,selection},origin) {
+  requireEvidence(['coupon-before-price','price-before-coupon','uncertain'].includes(d?.scout) &&
+    ['fresh-cart','abstain'].includes(d.smith) &&
+    d.accepted===(d.scout==='coupon-before-price' && d.smith==='fresh-cart'),'Invalid deferred decision')
+  const request = {mode:'tirion',contract:'factory-word-v3'}
+  requireEvidence(d.accepted ? !origin && reviewOnlyResult(request,selection) : !selection,
+    'Invalid deferred request')
+}
+
+// Reconcile the private repair chain without copying IDs or agent output to the export.
+function checkHandoffs(identity,batches,morning,recovered) {
+  const prior = identity.priorRepair
+  if (prior != null) requireEvidence(typeof prior.id==='string' &&
+    /^[a-z0-9][a-z0-9_-]{0,30}-b\d{2}$/i.test(prior.id) && prior.checks===240 &&
+    ['factory-word-v2','factory-word-v3'].includes(prior.contract),'Unknown repair origin')
+  let origin = prior?.id
+  for (const b of batches) {
+    requireEvidence(b.id===identity.key+'-b'+String(b.index).padStart(2,'0'),'Unexpected batch ID')
+    if (b.outcome==='deferred') {
+      checkDeferral(b,origin)
+      continue
+    }
+    if (origin) {
+      requireEvidence(b.change.mode==='Tirion reuse' && b.change.reuse===origin &&
+        !b.change.selection && !b.selection,'Repair origin mismatch')
+    } else {
+      const s = b.change.selection
+      requireEvidence(b.change.mode==='Tirion' && !b.change.reuse && !b.selection &&
+        s?.status===0 && s.factory==='isolated' && !s.rejection &&
+        ['factory-word-v2','factory-word-v3'].includes(s.contract),'Missing original Tirion choice')
+      origin = b.id
+    }
+  }
+  const counts = totals(batches)
+  requireEvidence(['completed','verified','deferred','tirionRequests','tirionRepairs','reuseVerified']
+    .every(key=>morning[key]===counts[key]),'Inconsistent handover totals')
+  const eligible = !recovered && checkTiming(batches).longEnough && pilotReady(batches,prior)
+  requireEvidence(morning.eligibleForReview===eligible && morning.candidateGate==='pending',
+    'Unsupported review or gate status')
+  return {tirionRequests:counts.tirionRequests,eligibleForReview:eligible}
+}
+
 export function audit({state,ledger,morning,snapshot,recovery}) {
   const {identity,batches} = state
   const {revision,key} = identity
   const recovered = Boolean(snapshot)
-  requireEvidence(/^[0-9a-f]{40}$/.test(revision) && identity.live===true && identity.rehearsal===false &&
+  requireEvidence(typeof revision==='string' && /^[0-9a-f]{40}$/.test(revision) && identity.live===true && identity.rehearsal===false &&
     batches.length===batchCount && !state.active && morning.revision===revision && morning.key===key &&
     typeof morning.eligibleForReview==='boolean','Expected a finished live shift')
   requireEvidence(Boolean(state.interrupted)===recovered && recovered===Boolean(recovery),
@@ -91,12 +134,11 @@ export function audit({state,ledger,morning,snapshot,recovery}) {
   const baselineFailures = rows.reduce((n,b)=>n+b.failures,0)
   requireEvidence(checks===morning.checks && checks/8===morning.orders &&
     rows.filter(b=>b.outcome==='verified').length===morning.verified &&
-    baselineFailures===morning.baselineFailures && Number.isSafeInteger(morning.tirionRequests) &&
-    morning.tirionRequests>=0,'Inconsistent totals')
+    baselineFailures===morning.baselineFailures,'Inconsistent totals')
   if (recovered) requireEvidence(recovery.before.spanMs===timing.spanMs &&
     recovery.before.checks===checks-rows.at(-1).checks && recovery.checks===checks,'Recovery totals differ')
   return {revision,verified:morning.verified,checks,orders:checks/8,baselineFailures,
-    tirionRequests:morning.tirionRequests,eligibleForReview:morning.eligibleForReview,
+    ...checkHandoffs(identity,batches,morning,recovered),
     humanInput:'Not inferred from timestamps',candidateGate:'pending',timing,
     recovery:recovered ? {interrupted:snapshot.interrupted,started:recovery.recoveryStarted,
       ended:recovery.recoveryEnded,slot:batchCount-1} : null,rows}
