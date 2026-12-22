@@ -77,6 +77,7 @@ namespace Flakehunter {
 }
 $previousSleepState = 0
 $originalPath = $env:Path
+$originalTirionExe = $env:FLAKEHUNTER_TIRION_EXE
 $originalOffline = $env:TIRION_OFFLINE
 $originalTelemetry = $env:TIRION_DISABLE_TELEMETRY
 $originalSettings = $env:TIRION_SETTINGS_PATH
@@ -90,7 +91,9 @@ try {
     $env:TIRION_DISABLE_TELEMETRY = '1'
     $env:OLLAMA_HOST = '127.0.0.1:11434'
     if ($Mode -ne 'ScoutRecover' -and !(Get-Command ollama.exe -ErrorAction SilentlyContinue)) { throw 'Install Ollama for Windows from https://ollama.com/download/windows and start it.' }
-    if (!(Get-Command tirion.exe -CommandType Application -ErrorAction SilentlyContinue)) { throw 'Tirion CLI missing. Run .\setup-windows.ps1 first.' }
+    $tirion = Get-Command tirion.exe -CommandType Application -ErrorAction SilentlyContinue
+    if (!$tirion) { throw 'Tirion CLI missing. Run .\setup-windows.ps1 first.' }
+    $env:FLAKEHUNTER_TIRION_EXE = $tirion.Path
     # A Tirion session may write preferences. Keep its writable copy out of the tracked inputs.
     $template = Join-Path $PSScriptRoot 'tools\local.toml'
     if (!(Test-Path -LiteralPath $template -PathType Leaf)) { throw 'Missing tools\local.toml. Check your local checkout.' }
@@ -133,7 +136,7 @@ try {
       return
     }
     if ($Mode -eq 'Develop') {
-      & tirion.exe
+      & $tirion.Path
       if ($LASTEXITCODE -ne 0) { throw 'Tirion exited unsuccessfully.' }
       return
     }
@@ -170,6 +173,7 @@ try {
   if ($LASTEXITCODE -ne 0) { Stop-HuntShift $RunId }
 } finally {
   $env:Path = $originalPath
+  $env:FLAKEHUNTER_TIRION_EXE = $originalTirionExe
   $env:TIRION_OFFLINE = $originalOffline
   $env:TIRION_DISABLE_TELEMETRY = $originalTelemetry
   $env:TIRION_SETTINGS_PATH = $originalSettings

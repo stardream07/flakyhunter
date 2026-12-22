@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { observe, tirionSelection, reviewOnlyResult } from './results.mjs'
-import { systemEnv, offlineEnv } from './child-env.mjs'
+import { systemEnv, offlineEnv, tirionExecutable } from './child-env.mjs'
 import { journalData } from './journal.mjs'
 import { selectReplay } from './select-replay.mjs'
 import { checkOrigin } from './origin.mjs'
@@ -110,8 +110,9 @@ function requestPatch() {
   const consultation = join(dir,'consultation')
   mkdirSync(consultation,{recursive:true})
   const contract = 'factory-word-v3'
+  const executable = tirionExecutable()
   log('requested',{mode:'tirion',contract})
-  const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
+  const proc = spawnSync(executable,args,
     {cwd:consultation,env:offlineEnv(),input:prompt,encoding:'utf8',timeout:615000})
   let choice
   try { choice = tirionSelection(proc) }

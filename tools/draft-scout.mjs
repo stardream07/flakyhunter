@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { offlineEnv } from '../src/child-env.mjs'
+import { offlineEnv, tirionExecutable } from '../src/child-env.mjs'
 import { completedText } from '../src/results.mjs'
 import { recoverScout } from './scout-history.mjs'
 import { draftSource, prompt, replySummary } from './scout-source.mjs'
@@ -22,7 +22,7 @@ function request() {
   const args = ['--mode','ask','--timeout','240','--prompt',prompt,
     '--format','result-json','--prompt-permission-mode','fail-on-ask']
   return new Promise((resolve,reject)=>{
-    const proc = spawn('tirion.exe',args,{cwd:dir,env:offlineEnv(),stdio:['ignore','pipe','pipe']})
+    const proc = spawn(tirionExecutable(),args,{cwd:dir,env:offlineEnv(),stdio:['ignore','pipe','pipe']})
     const deadline = setTimeout(()=>{
       cleanup()
       proc.kill()
