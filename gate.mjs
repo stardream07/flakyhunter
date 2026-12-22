@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { checkMain, cloudClient } from './src/sonar.mjs'
 const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
-const key = process.argv[2] || process.env.SONAR_PROJECT_KEY
+const key = process.argv[2] ?? process.env.SONAR_PROJECT_KEY ?? 'stardream07_flakyhunter'
 if (!key || !/^[a-zA-Z0-9_.:-]+$/.test(key)) throw Error('Usage: npm run gate -- YOUR_SONAR_PROJECT_KEY')
 function publishedRevision() {
   if (git('branch','--show-current') !== 'main' || git('status','--porcelain')) throw Error('Check a clean main checkout.')
@@ -19,4 +19,8 @@ if (publishedRevision() !== revision) throw Error('Checkout moved during analysi
 mkdirSync('runs',{recursive:true})
 writeFileSync('runs/main-gate-'+revision+'.json',JSON.stringify(evidence,null,2))
 console.log(evidence)
-if (evidence.status!=='OK') process.exitCode=1
+if (evidence.status!=='OK') {
+  if (['NONE','UNKNOWN'].includes(evidence.status))
+    console.error('No computed gate for this revision. Check the SonarQube dashboard after analysis.')
+  process.exitCode=1
+}

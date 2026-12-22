@@ -2,7 +2,7 @@
 
 Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript demo, a coupon survives into the next test, so a ₹100 cart sometimes costs ₹80. The worker reproduces both outcomes, tries one fixture change in a private copy and reruns the suite. A human decides what to do with the diff.
 
-**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's Windows run at `29a7cdc` verified 27 batches and recovered the last one separately. The console showed 143 baseline failures, 840 verified orders, 6,720 candidate checks and zero deferrals. This shift reused a previously verified Tirion repair. It made zero new Tirion requests. The original attempt was interrupted and SonarQube remains unverified. [Windows Scout review](docs/evidence/windows-scout.md) shows the two price outcomes, matching replay seeds, timing gaps and separate recovery. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
+**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's Windows run at `29a7cdc` verified 27 batches and recovered the last one separately. The console showed 143 baseline failures, 840 verified orders, 6,720 candidate checks and zero deferrals. This shift reused a previously verified Tirion repair. It made zero new Tirion requests. The original attempt was interrupted. Check the [current main gate](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) separately. [Windows Scout review](docs/evidence/windows-scout.md) shows the two price outcomes, matching replay seeds, timing gaps and separate recovery. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
 
 ## Windows setup
 
@@ -103,9 +103,11 @@ The scheduler and report check every saved attempt boundary. They highlight sile
 
 ## SonarQube Cloud
 
-[Connect GitHub](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github), grant access only to this repository and select automatic analysis if available. Check that private analysis fits the available plan before proceeding. Keep the repository private until the owner explicitly approves publication.
+[Flakehunter on SonarQube Cloud](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) uses automatic analysis. Check the **SonarCloud Code Analysis** result on the exact GitHub commit. A neutral result or an uncomputed gate does not establish a pass.
 
-Use a clean, published main checkout. Set `SONAR_REGION` to `us` for a US project, otherwise the default is EU. Supply `SONAR_TOKEN` privately in your environment if required. Run `npm.cmd run gate -- YOUR_PROJECT_KEY`. The verifier checks the remote SHA and latest analysis twice, then records the status in `runs/main-gate-<sha>.json`. Only OK passes. The local candidate has no published revision and stays pending. No merge is automatic.
+For local verification, run `npm.cmd run gate` on a clean, published main checkout. The default project key is `stardream07_flakyhunter` in the EU region. Private access may require `SONAR_TOKEN` in the process environment. Keep it out of chat, the command line and Git. Forks can override the key with `SONAR_PROJECT_KEY` and the region with `SONAR_REGION` (`eu` or `us`).
+
+The verifier checks the remote commit and latest analysis twice, then writes the status and failing metric names to `runs/main-gate-<sha>.json`. Only an uncontradicted OK passes. This covers published main only. A local candidate still needs separate verification. No merge is automatic.
 
 ## Browser demo and provenance
 

@@ -23,6 +23,10 @@ export async function checkMain(request, key, revision) {
   const confirmed = await latest()
   if (confirmed?.key !== current.key || confirmed.revision !== revision)
     throw Error('Latest analysis changed during verification.')
-  return {key,branch:'main',revision,analysis:current.key,status:projectStatus?.status ?? 'UNKNOWN',
+  const conditions = Array.isArray(projectStatus?.conditions) ? projectStatus.conditions : []
+  const failedMetrics = conditions.filter(c=>c?.status==='ERROR').map(c=>c.metricKey)
+  const status = projectStatus?.status ?? 'UNKNOWN'
+  if (status==='OK' && failedMetrics.length) throw Error('Conflicting SonarQube gate and conditions.')
+  return {key,branch:'main',revision,analysis:current.key,status,failedMetrics,
     checked:new Date().toISOString()}
 }

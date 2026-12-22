@@ -14,21 +14,21 @@ Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep th
 | Local Windows recovery | The owner's PowerShell output on 20 December confirmed the original patch and attempts 1–5 were retained. Verification resumed at 6, all 30 orders and 240 checks passed, and the regression suite passed. The repair used preset mode. |
 | Local access | Managed Windows shell and desktop failed before startup with CreateProcessWithLogonW error 3 even after a reconnect. Node bridge lacked a usable CODEX_CLI_PATH. The Windows host itself has not been inspected. |
 | Tirion development | [Linux lab](https://github.com/stardream07/flakyhunter/actions/runs/50634927941/job/156241899814) installed Tirion and loaded local Qwen. The development request timed out after 540 seconds with no code. npm failed before the model-backed hunt. The lock and parser fixes came later. Later Windows pilot progress is recorded below. No Tirion-authored implementation is claimed. |
-| SonarQube Cloud | [EU probe](https://github.com/stardream07/flakyhunter/actions/runs/50635136429/job/156242555872) returned 404 for the assumed default key. The project key and region are unconfirmed. Main is unverified and candidate pending. |
+| SonarQube Cloud | The SonarQube Cloud app completed [its first check](https://github.com/stardream07/flakyhunter/runs/157546054098) on 0dca73c. Its conclusion was neutral with the gate not computed. [Main dashboard](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main). Verify the current head separately. |
 | Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. Windows recovered b27 separately, reaching 28 verified batches, 840 orders and 6,720 checks. The original 27 had a 60.17-minute maximum gap. Six hours without intervention remains to be established. No candidate gate has passed. |
 
 ## Windows Scout verification on December 22
 
 The owner opened the updated report on Windows. All 28 pairs of replay seeds matched the saved records. [Observed results](docs/evidence/windows-scout.md) separate operator confirmation from timestamps. The owner reported no agent intervention in the first six hours. Five local timing gaps remain visible. The separate final recovery stays excluded. No further run is required just to check Scout.
 
-The owner approved MIT licensing only. Keep the repository private. Commit 1eacc2c added the license. The owner is unsure whether SonarQube Cloud has imported the project. Use only the Free plan with available capacity, never a paid trial or a hosted Actions run.
+The owner approved MIT licensing only. Keep the repository private. Commit 1eacc2c added the license. SonarQube Cloud is connected with automatic analysis. Use only the Free plan with available capacity, never a paid trial or a hosted Actions run.
 
 ## Next milestones
 
 1. Review the generated night-log.json for sharing. Keep its original timestamps and the separately identified recovery. Attach the actual log alongside the operator statement for any event review.
 2. Keep subsequent Tirion development evidence. Codex authored the selector and most of the implementation. The primary development tool requirement remains a qualification risk.
 3. If a new attempt is needed, use a fresh ID with reliable power. Keep the original records intact. Never resend an uncertain model call.
-4. Connect the private project to SonarQube Cloud if available without charges. Use the real project key and region. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
+4. The confirmed project is stardream07_flakyhunter on sonarcloud.io. Use the SonarQube GitHub check or run `npm.cmd run gate` locally. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
 5. Confirm registration, capture a demo under three minutes showing development, agent handoff and recovery, prepare the feedback form, and obtain explicit approval before making the project public or submitting it. The plan includes the original demo timing.
 
 ## Development history

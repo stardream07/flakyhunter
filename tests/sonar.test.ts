@@ -13,7 +13,7 @@ function responses(status, after = 'a', revision = 'r') {
   }
 }
 test('only exact revision and stable analysis ID qualify', async () => {
-  for (const status of ['OK','ERROR',undefined]) {
+  for (const status of ['OK','ERROR','NONE',undefined]) {
     const result = await checkMain(responses(status),'p','r')
     expect(result.status).toBe(status ?? 'UNKNOWN')
   }
@@ -29,4 +29,16 @@ test('denied API access never returns a gate', async () => {
   }
   await expect(checkMain(cloudClient({region:'us',send}),'p','r')).rejects.toThrow(/403/)
   expect(() => cloudClient({region:'typo'})).toThrow(/REGION/)
+})
+
+test('reports failed metric names and refuses a conflicting green gate', async ()=>{
+  const conditions = [
+    {status:'OK',metricKey:'coverage'},
+    {status:'ERROR',metricKey:'new_bugs',actualValue:'2'}
+  ]
+  const request = status => async path => path === 'project_analyses/search'
+    ? {analyses:[{key:'a',revision:'r'}]} : {projectStatus:{status,conditions}}
+  const result = await checkMain(request('ERROR'),'p','r')
+  expect(result.failedMetrics).toEqual(['new_bugs'])
+  await expect(checkMain(request('OK'),'p','r')).rejects.toThrow(/Conflicting/)
 })
