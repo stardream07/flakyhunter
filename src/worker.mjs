@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { observe, tirionSelection, reviewOnlyResult } from './results.mjs'
+import { systemEnv, offlineEnv } from './child-env.mjs'
 import { journalData } from './journal.mjs'
 import { selectReplay } from './select-replay.mjs'
 import { checkOrigin } from './origin.mjs'
@@ -36,7 +37,7 @@ export function write(name,obj) {
 }
 const fixture = 'src/fixture.mjs'
 const copied = [
-  'src/journal.mjs','src/select-replay.mjs','src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
+  'src/child-env.mjs','src/journal.mjs','src/select-replay.mjs','src/origin.mjs','src/local-model.mjs','src/diagnostic.mjs','src/crew.mjs','src/hunt.mjs','fixture/cart.test.ts','src/sonar.mjs','src/results.mjs','src/schedule.mjs',
   ...readdirSync(join(root,'tests')).filter(name=>name.endsWith('.test.ts')).sort().map(name=>'tests/'+name)]
 const sources = ['tools/local.toml','index.html',fixture,...copied,'src/worker.mjs','omega.mjs','package.json']
 if (existsSync(join(root,'package-lock.json'))) sources.push('package-lock.json')
@@ -55,10 +56,7 @@ function log(name,data) {
   return result
 }
 function testEnv() {
-  const env = {CI:'1'}
-  for (const name of ['PATH','SystemRoot','TEMP','TMP','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','COMSPEC','PATHEXT'])
-    if (process.env[name]) env[name]=process.env[name]
-  return env
+  return {...systemEnv(),CI:'1'}
 }
 const vitest = join(root,'node_modules/vitest/vitest.mjs')
 function attempt(stage, seed, index, only=false) {
@@ -105,7 +103,7 @@ function requestPatch() {
     }),
     'isolated creates a fresh cart before each test. leaking keeps the current shared cart.',
     'Which fixture prevents a previous test changing the price? Answer isolated, leaking or abstain if unsure.'
-  ].join('\\n')
+  ].join('\n')
   const args = ['--mode','ask','--timeout','600','--prompt',
     'Select one factory from the supplied evidence. One word only. Do not use tools or edit files.',
     '--format','result-json','--prompt-permission-mode','fail-on-ask']
@@ -114,7 +112,7 @@ function requestPatch() {
   const contract = 'factory-word-v3'
   log('requested',{mode:'tirion',contract})
   const proc = spawnSync(process.platform==='win32'?'tirion.exe':'tirion',args,
-    {cwd:consultation,input:prompt,encoding:'utf8',timeout:615000})
+    {cwd:consultation,env:offlineEnv(),input:prompt,encoding:'utf8',timeout:615000})
   let choice
   try { choice = tirionSelection(proc) }
   catch (error) {

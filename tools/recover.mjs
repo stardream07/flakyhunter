@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { systemEnv } from '../src/child-env.mjs'
 
 const id = 'kill-' + randomUUID()
 const path = name => 'runs/' + id + '/' + name
@@ -16,7 +17,7 @@ const hook = `
 `
 function invoke(extra) {
   const result = spawnSync(process.execPath,[...extra,'omega.mjs',id],
-    {encoding:'utf8',timeout:180000})
+    {env:systemEnv(),encoding:'utf8',timeout:180000})
   if (result.error) throw result.error
   assert.ok(!result.stderr.includes('OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT'),'Durable tool journal unavailable')
   return result

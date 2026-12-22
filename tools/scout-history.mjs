@@ -1,3 +1,4 @@
+import { offlineEnv } from '../src/child-env.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -31,7 +32,7 @@ export function recoverScout(outputDir) {
   if (existsSync(saved)) return readFileSync(saved,'utf8')
   function session(command,...args) {
     const result = spawnSync('tirion.exe',['sessions',command,...args,'--json'],
-      {cwd,encoding:'utf8',timeout:20000,maxBuffer:2000000})
+      {cwd,env:offlineEnv(),encoding:'utf8',timeout:20000,maxBuffer:2000000})
     if (result.error || result.status!==0) throw Error('Local Tirion sessions '+command+' failed.')
     let record
     try { record=JSON.parse(result.stdout) } catch { throw Error('Unreadable Tirion session result.') }

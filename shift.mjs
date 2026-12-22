@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import { batchCount, cadence, planOrders, timing, pilotLimit, pilotReady, totals } from './src/schedule.mjs'
+import { offlineEnv, systemEnv } from './src/child-env.mjs'
 import { preload } from './src/local-model.mjs'
 import { workerExit } from './src/diagnostic.mjs'
 import { checkOrigin } from './src/origin.mjs'
@@ -140,7 +141,9 @@ for (let index = state.batches.length; !finished(); index++) {
   }
   if (state.active.index !== index) throw Error('Unexpected active checkpoint')
   // Two 4-minute reviews, a 10-minute CLI request and time for the Vitest processes.
-  const job = spawnSync(process.execPath,args,{stdio:'inherit',timeout:live ? 1_320_000 : 1_100_000})
+  const job = spawnSync(process.execPath,args,{
+    env:live ? offlineEnv() : systemEnv(),stdio:'inherit',timeout:live ? 1_320_000 : 1_100_000
+  })
   if (job.error || job.signal || job.status !== 0) {
     state.interrupted = stamp()
     state.active.worker = workerExit(job,existsSync(join('runs',id(index))))
