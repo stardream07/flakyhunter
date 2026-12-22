@@ -15,7 +15,7 @@ Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep th
 | Local access | Managed Windows shell and desktop failed before startup with CreateProcessWithLogonW error 3 even after a reconnect. Node bridge lacked a usable CODEX_CLI_PATH. The Windows host itself has not been inspected. |
 | Tirion development | [Linux lab](https://github.com/stardream07/flakyhunter/actions/runs/50634927941/job/156241899814) installed Tirion and loaded local Qwen. The development request timed out after 540 seconds with no code. npm failed before the model-backed hunt. The lock and parser fixes came later. Later Windows pilot progress is recorded below. No Tirion-authored implementation is claimed. |
 | SonarQube Cloud | [EU probe](https://github.com/stardream07/flakyhunter/actions/runs/50635136429/job/156242555872) returned 404 for the assumed default key. The project key and region are unconfirmed. Main is unverified and candidate pending. |
-| Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. The live Windows pilot reached batch two. No completed live pilot or six-hour run has been recorded. |
+| Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. The owner reached 27 verified batches with 6,480 candidate checks and no deferrals. The final batch stopped and its folder was missing. No qualifying uninterrupted run has been confirmed. |
 
 ## Next milestones
 
@@ -120,3 +120,9 @@ The explicit VerifiedOrigin option can now revalidate night-20261220-211024-b00 
 A completed CLI call with nonempty text outside the strict label format now records factory null and rejection invalid-format. The team saves no candidate or proposal in that batch and proceeds to a different sample. Blank responses, malformed result envelopes, nonzero exits, timeouts and uncertain calls still stop the shift. The inspector distinguishes a rejected response from a deliberate abstention. The older screenshot did not include the raw response, so the original wording is unknown.
 
 Nineteen checks from the scheduler, origin, diagnostic and results suites passed in a JavaScript harness. Simulated worker and scheduler runs rejected ambiguous text, counted 480 simulated candidate assertions across two verified batches, blocked four invalid answers with zero checks, and passed a separate two-batch reuse simulation without a new CLI call. These were test doubles. Windows, the source batch on disk, a full six-hour live shift and the SonarQube status still need direct verification.
+
+## Interrupted Windows verification shift · 22 December
+
+The owner's terminal recorded night-20261221-165404-b00 at 11:26:14.390 UTC and b26 at 19:41:16.492 UTC on 21 December, 27 verified and zero deferred. The next worker stopped and the inspector could not find b27. The child exit details were lost in this version. The cause and the timing gaps are unknown. Do not infer continuity from wall-clock span or credit the missing batch.
+
+The standalone last-slot recovery tool checks original inputs and preserves state.json and shift.jsonl before resuming the missing batch via the original scheduler. It does not change the eligibility rule. Simulated scheduler runs confirmed one last-slot launch, preservation of the original checkpoint, read-only inspection, and refusals on an existing batch folder, edited ledger or changed revision. The actual Windows files remain local. No SonarQube pass has been recorded.

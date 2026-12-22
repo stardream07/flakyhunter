@@ -68,6 +68,12 @@ If an earlier live batch verified the repair, use `.\night-windows.ps1 -Mode Ove
 
 This mode uses fresh local Omega reviews and requires two newly verified batches from the same source within four pilot slots. The scheduled shift also requires two or more verified batches and the full timing checks. The summary lists the old batch in `priorRepair` and records zero new Tirion requests. Present it as a verification run of an earlier Tirion repair. Omit the option for a new live Tirion selection.
 
+### Interrupted before the last batch
+
+Keep the checkout at the recorded revision. Do not pull, delete the missing worker's neighbours or start a second shift with the same ID. For a verified-origin shift with 27 verified batches, a recorded interruption and no b27 folder, `node tools/recover-last.mjs SHIFT_ID` checks the ledger, repair and timing without launching a model. Add `--recover` only after the worker has stopped. Start Ollama first. If the checkout predates this tool, use Git fetch and read only the reviewed helper from its commit without checking out new files.
+
+Recovery saves and verifies a private copy of the original state and ledger under `runs/SHIFT_ID/handover/before-recovery`, then asks the original scheduler to run the missing slot with the same repair. It never replays the pilot. A saved `recovery.json` distinguishes the recovery time from the earlier interrupted attempt. Preserve both time ranges. The original start time in the scheduler for the pending slot includes the interruption. No recovery counts as an uninterrupted run.
+
 ## SonarQube Cloud
 
 [Connect GitHub](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github), grant access only to this repository and select automatic analysis if available. Check that private analysis fits the available plan before proceeding. Keep the repository private until the owner explicitly approves publication.
