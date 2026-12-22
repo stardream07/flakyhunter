@@ -21,8 +21,8 @@ writeFileSync(join(out,'morning.html'),page)
 if (process.argv[3]==='--path') {
   console.log(out)
 } else {
-  console.log('Original run only',data.timing)
-  console.log('Separate recovery',data.recovery)
+  console.log('Original run gaps:',data.timing.gaps.length)
+  if (data.recovery) console.log('Final batch recovered separately. See the report for details.')
   console.log('Verified',data.verified,'Checks',data.checks,'Tirion requests',data.tirionRequests)
   console.log('Review the export before sharing:',join(out,'night-log.json'))
   console.log('Open the report:',join(out,'morning.html'))

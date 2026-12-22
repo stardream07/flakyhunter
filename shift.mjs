@@ -145,7 +145,7 @@ for (let index = state.batches.length; !finished(); index++) {
     state.interrupted = stamp()
     state.active.worker = workerExit(job,existsSync(join('runs',id(index))))
     checkpoint()
-    console.error('Worker stopped',id(index),state.active.worker)
+    console.error('Worker stopped at batch',index+1,'Check the local handover.')
     throw Error('Batch stopped. Review '+id(index)+' before resuming. Never repeat an uncertain model call.')
   }
   clean()
@@ -157,7 +157,7 @@ for (let index = state.batches.length; !finished(); index++) {
     const stats = timing(state.batches)
     if (stats.clockError) console.warn('Invalid timestamp sequence. Inspect the local clock after this shift.')
     if (stats.gaps?.length > reportedGaps) {
-      console.warn('Long pauses detected. Keeping all evidence and continuing.',stats.gaps.slice(reportedGaps))
+      console.warn('Long pauses detected. Keeping all evidence and continuing. Total gaps:',stats.gaps.length)
       reportedGaps = stats.gaps.length
     }
     const minutes = Math.floor((stats.longestStretchMs ?? 0)/60000)
@@ -176,7 +176,7 @@ if (finished()) {
     candidateGate:'pending',action:'Review the fixture change. Never merge automatically.'
   }
   save(join(dir,'morning.json'),JSON.stringify(summary,null,2)+'\n')
-  console.log(summary)
+  console.log('Verified:',summary.verified,'Deferred:',summary.deferred,'Candidate checks:',summary.checks)
   console.log('Saved local summary to',join(dir,'morning.json'))
   if (pilot && !summary.pilotPassed) {
     console.error(priorRepair ? 'Reuse pilot incomplete. Two independently verified batches required.' :

@@ -72,6 +72,6 @@ Set-Location -LiteralPath $PSScriptRoot
   if (-not (Test-Path -LiteralPath $journal)) { throw 'No journal was created.' }
   Write-Host "First journal: $journal" -ForegroundColor Green
   Write-Host 'Next run .\night-windows.ps1 -Mode Rehearse. For offline live work, install and start Ollama first.'
-  Write-Host 'SonarQube Cloud pending. Connect the GitHub project and run npm.cmd run gate -- YOUR_PROJECT_KEY.'
+  Write-Host 'Use npm.cmd run gate to verify published main. Private projects may require SONAR_TOKEN.'
   if (-not $NoOpen) { Invoke-Item -LiteralPath $journal }
 }

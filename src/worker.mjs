@@ -49,7 +49,8 @@ if (!source(fixture).includes(original)) throw Error('Unexpected baseline fixtur
 function log(name,data) {
   const result = {at:new Date().toISOString(),name,...data}
   write(name,result)
-  console.log(result.at,name,result.verdict ?? '')
+  const outcome = result.verdict === 'pass' ? 'pass' : result.verdict === 'fail' ? 'fail' : ''
+  console.log(result.at,name,outcome)
   return result
 }
 function testEnv() {
@@ -217,7 +218,7 @@ export function finish() {
   const report = read('report')
   if (report?.outcome === 'deferred') {
     checkDeferral()
-    console.log(JSON.stringify(report,null,2))
+    console.log('Batch deferred. Inspect the local decision record before retrying.')
     return
   }
   ensureCandidate()
@@ -232,5 +233,5 @@ export function finish() {
     .replace('Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes',
       'Vitest replay · '+report.change.mode+' · '+key+' · SonarQube pending')
   writeFileSync(join(dir,'journal.html'),doc)
-  console.log(JSON.stringify(report,null,2))
+  console.log('Batch complete. Review the local report and journal before merging.')
 }

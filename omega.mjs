@@ -58,7 +58,7 @@ if (!read('report')) {
   if (!read('report')) {
     const summary = describe(read,result)
     write('failure',summary)
-    throw Error('Workflow stopped. '+JSON.stringify(summary))
+    throw Error('Workflow stopped. Inspect the local failure record before retrying.')
   }
 }
 finish()

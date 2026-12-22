@@ -18,7 +18,8 @@ const evidence = {...await checkMain(request,key,revision),region}
 if (publishedRevision() !== revision) throw Error('Checkout moved during analysis.')
 mkdirSync('runs',{recursive:true})
 writeFileSync('runs/main-gate-'+revision+'.json',JSON.stringify(evidence,null,2))
-console.log(evidence)
+console.log('Main quality gate:', ['OK','ERROR','WARN','NONE'].includes(evidence.status) ? evidence.status : 'UNKNOWN')
+console.log('Failing conditions:',evidence.failedMetrics.length,'Details saved in the local gate file.')
 if (evidence.status!=='OK') {
   if (['NONE','UNKNOWN'].includes(evidence.status))
     console.error('No computed gate for this revision. Check the SonarQube dashboard after analysis.')

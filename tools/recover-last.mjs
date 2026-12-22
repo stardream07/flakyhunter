@@ -78,7 +78,7 @@ const before = {revision:identity.revision,verified:timeline.length,checks:timel
   started:batches[0].started,lastVerified:batches.at(-1).ended,
   spanMs,largestGapMs,largestGapMinutes:Number((largestGapMs/60000).toFixed(2)),gapOver17Minutes:largestGapMs>cadence+120000,interrupted,missingBatch:last,
   eligibleForReview:false,candidateGate:'pending'}
-console.log('Original interrupted shift',before)
+console.log('Original interrupted shift. Verified batches:',timeline.length,'Checks:',before.checks)
 if (option === '--recover') {
   const archive = join(dir,'before-recovery')
   if (existsSync(archive)) throw Error('Recovery already started. Preserve the backup and inspect the shift.')
@@ -116,5 +116,5 @@ if (option === '--recover') {
     verified:summary.verified,checks:summary.checks,eligibleForReview:false,
     note:'Recovered separately. The original shift was interrupted.'}
   save('recovery.json',JSON.stringify(result,null,2)+'\n')
-  console.log('Recovery recorded',result)
+  console.log('Recovery recorded separately. The original shift remains interrupted.')
 }

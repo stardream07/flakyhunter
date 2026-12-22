@@ -14,10 +14,16 @@ if (!existsSync(dir)) {
     try { state = JSON.parse(readFileSync(file,'utf8')) }
     catch { console.error('Cannot read the shift checkpoint. Preserve the original files.') }
   }
-  console.log(JSON.stringify(missingBatch(key,state),null,2))
+  const summary = missingBatch(key,state)
+  console.log(summary.reason)
+  if (summary.action) console.log(summary.action)
   process.exitCode = 1
 } else {
-  console.log(JSON.stringify(describe(read),null,2))
+  const summary = describe(read)
+  console.log('Stage:',summary.failedStep ?? summary.lastRecordedStep,'|',summary.reason)
+  console.log('Scans:',summary.scan,'Replays:',summary.replays,'Verifications:',summary.verified)
+  console.log('Scout:',summary.scout,'Smith:',summary.smith)
+  console.log(summary.action)
 }
 function read(name) {
   const file = join(dir,name+'.json')

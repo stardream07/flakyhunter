@@ -168,7 +168,6 @@ try {
   Write-Host "Starting $Mode for $RunId. Keep this terminal open and Windows awake."
   & node.exe shift.mjs $RunId @flags
   if ($LASTEXITCODE -ne 0) { Stop-HuntShift $RunId }
-  Get-Content -LiteralPath "runs\$RunId\handover\morning.json"
 } finally {
   $env:Path = $originalPath
   $env:TIRION_OFFLINE = $originalOffline
