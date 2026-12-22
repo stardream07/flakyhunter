@@ -92,3 +92,30 @@ export function describe(read, result) {
       verified ? 'Review the candidate report and journal.' : 'Inspect this batch before starting another run.'
   }
 }
+
+// The scheduler may be the only process able to write if the worker fails during startup.
+export function workerExit(job,folderPresent) {
+  const code = job.error?.code
+  const signal = job.signal
+  return {
+    folderPresent,
+    status:Number.isInteger(job.status) ? job.status : null,
+    signal:typeof signal === 'string' && /^SIG[A-Z0-9]{1,12}$/.test(signal) ? signal : null,
+    error:['EACCES','EAGAIN','EMFILE','ENFILE','ENOENT','ENOMEM','ENOSPC','EPERM','ETIMEDOUT']
+      .includes(code) ? code : job.error ? 'other' : null
+  }
+}
+
+export function missingBatch(key,state) {
+  const index = state?.active?.index
+  const match = Number.isInteger(index) && state.identity?.key+'-b'+String(index).padStart(2,'0') === key
+  if (!match) return {batch:key,reason:'Batch folder missing. Check the shift ID and current directory.'}
+  const eligible = index === 27 && state.batches?.length === 27 && state.interrupted &&
+    state.identity.priorRepair && state.batches.every(b=>b.outcome==='verified')
+  return {
+    batch:key,reason:'Batch folder missing',completed:state.batches?.length,
+    interrupted:state.interrupted ?? null,worker:state.active.worker ?? null,
+    action:eligible ? 'Preserve this checkout. Check the ledger with tools/recover-last.mjs before recovery.' :
+      'Inspect the shift handover. Do not repeat an uncertain model request.'
+  }
+}

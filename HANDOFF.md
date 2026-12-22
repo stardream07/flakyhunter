@@ -126,3 +126,7 @@ Nineteen checks from the scheduler, origin, diagnostic and results suites passed
 The owner's terminal recorded night-20261221-165404-b00 at 11:26:14.390 UTC and b26 at 19:41:16.492 UTC on 21 December, 27 verified and zero deferred. The next worker stopped and the inspector could not find b27. The child exit details were lost in this version. The cause and the timing gaps are unknown. Do not infer continuity from wall-clock span or credit the missing batch.
 
 The standalone last-slot recovery tool checks original inputs and preserves state.json and shift.jsonl before resuming the missing batch via the original scheduler. It does not change the eligibility rule. Simulated scheduler runs confirmed one last-slot launch, preservation of the original checkpoint, read-only inspection, and refusals on an existing batch folder, edited ledger or changed revision. The actual Windows files remain local. No SonarQube pass has been recorded.
+
+## Worker exit diagnostics · 22 December
+
+The scheduler now saves the child status, signal, recognized system error code and folder presence in the active checkpoint. The inspector can read that checkpoint when no batch directory exists. Older checkpoints have no such worker data. A JavaScript simulation confirmed that an ENOMEM startup error is retained and a subsequent test recovery launched only the final worker. This example is a simulated failure, not a diagnosis of the owner's interruption.

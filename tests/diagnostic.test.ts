@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describe as inspectBatch } from '../src/diagnostic.mjs'
+import { describe as inspectBatch, workerExit, missingBatch } from '../src/diagnostic.mjs'
 
 test('reports an Omega failure without exposing raw error text', () => {
   const omega = {state:{steps:[{nodeId:'diagnose',status:'failed',error:'timeout private details'}]}}
@@ -71,4 +71,16 @@ test('rejected text stays separate from an explicit model abstention', () => {
   const result = inspectBatch((id:string)=>data.get(id))
   expect(result.reason).toContain('invalid format')
   expect(result.verified).toBe(0)
+})
+
+test('missing folder reports the matching checkpoint without exposing worker messages', () => {
+  const worker = workerExit({error:{code:'ENOMEM',message:'private data'}},false)
+  expect(worker).toEqual({folderPresent:false,status:null,signal:null,error:'ENOMEM'})
+  const state = {identity:{key:'night',priorRepair:{id:'prior-b00'}},active:{index:27,worker},
+    interrupted:'2026-12-22T01:00:00Z',batches:Array.from({length:27},()=>({outcome:'verified'}))}
+  expect(missingBatch('night-b27',state)).toMatchObject({completed:27,worker})
+  expect(missingBatch('night-b27',state).action).toContain('recover-last.mjs')
+  expect(missingBatch('night-b26',state).reason).toContain('Check the shift ID')
+  expect(missingBatch('night-b27',null).reason).toContain('Check the shift ID')
+  expect(workerExit({status:1,error:{code:'sensitive'}},true).error).toBe('other')
 })
