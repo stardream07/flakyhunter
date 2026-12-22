@@ -14,8 +14,8 @@ if (!(Test-Path -LiteralPath 'node_modules\.bin\omega.cmd')) { throw 'Run .\setu
 if ($Mode -eq 'Scout') {
   & node.exe tools/check-scout.mjs
   if ($LASTEXITCODE -ne 0) { throw 'Scout contract failed.' }
-  & node.exe --test tools/audit.test.mjs tools/scout-source.test.mjs
-  if ($LASTEXITCODE -ne 0) { throw 'Report or draft tests failed.' }
+  & node.exe --test tools/audit.test.mjs tools/scout-source.test.mjs tools/restart.test.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'Report, draft or recovery tests failed.' }
   & npm.cmd test
   if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
   if ($PSBoundParameters.ContainsKey('RunId')) {

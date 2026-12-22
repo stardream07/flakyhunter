@@ -2,7 +2,15 @@
 
 Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript demo, a coupon survives into the next test, so a ₹100 cart sometimes costs ₹80. The worker reproduces both outcomes, tries one fixture change in a private copy and reruns the suite. A human decides what to do with the diff.
 
-**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's Windows run at `29a7cdc` verified 27 batches and recovered the last one separately. The console showed 143 baseline failures, 840 verified orders, 6,720 candidate checks and zero deferrals. This shift reused a previously verified Tirion repair. It made zero new Tirion requests. The original attempt was interrupted. Check the [current main gate](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) separately. [Windows Scout review](docs/evidence/windows-scout.md) shows the two price outcomes, matching replay seeds, timing gaps and separate recovery. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
+## What ran on Windows
+
+| Evidence | Result |
+| --- | --- |
+| [Overnight verification](docs/evidence/windows-scout.md) · `29a7cdc` | 143 of 280 baseline orders failed. The candidate passed 840 orders and 6,720 checks, including one separately recovered batch. |
+| [Restart test](docs/evidence/windows-recovery.json) · `f71bd79` | Omega 1.8.3 resumed at verification 6 after a forced stop at 5. This separate exercise used a preset repair. |
+| [SonarQube Cloud](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) | Check the latest published main revision. The local fixture change still needs separate analysis. |
+
+The overnight run reused a verified Tirion repair and made zero new Tirion requests. The original 27 batches span 8h 15m 40s with five scheduling gaps. Batch 28 ran separately. See [HANDOFF.md](HANDOFF.md) for the evidence and limitations.
 
 ## Windows setup
 
@@ -27,7 +35,13 @@ Invoke-Item .\runs\first\journal.html
 npm.cmd run recovery
 ```
 
-The legacy peer option avoids an npm 10.9.9 resolver exception. The recovery command kills only the isolated child it launches. Its second process must reuse the proposal, fixture bytes and first five result files. Keep one process per ID. Reuse a batch ID only with the same flags and unchanged inputs. Never repeat an uncertain Tirion request. Inspect `requested.json`, `proposal.json` and `declined.json` locally first.
+The legacy peer option avoids an npm 10.9.9 resolver exception. Keep one process per ID. Reuse a batch ID only with the same flags and unchanged inputs. Never repeat an uncertain Tirion request. Inspect `requested.json`, `proposal.json` and `declined.json` locally first.
+
+## Reproduce the restart
+
+Run `npm.cmd run recovery` after setup. The test launches an isolated preset worker and kills only that child after verification 5. It saves the completed results in memory, restarts with the same run ID and compares the records byte for byte. All ten scans, five replays, five candidate results and the patch must survive. The resumed worker must complete 6 through 30 once each in sequence, then pass the regression suite. No model is required.
+
+For a quick offline check with Node alone, run `node --test tools/restart.test.mjs`. This checks the saved event sequence and rejects altered examples. The [original Windows job](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) recorded verification 5 at 14:13:43.448 UTC on December 20 and verification 6 at 14:13:47.129 UTC. The job log confirms that the patch and first five candidate results were preserved. The stronger comparison of all 20 earlier attempts applies to new runs.
 
 ## Local night shift
 

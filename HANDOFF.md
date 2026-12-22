@@ -204,3 +204,9 @@ A JavaScript harness ran 47 test bodies and 90 selector checks. Simulated CLI ca
 ## Reviewing the first six hours
 
 Use Scout with the existing run ID for the Windows regression suite and an updated local export. The report audits repair references, request counts and the runner flag. The first-six-hours section counts completed work from the original run only, with hourly IST labels and exact UTC boundaries in the log. A separate recovery never fills a missing hour. Gaps and operator statements need separate review. The Windows shell and browser still failed to launch during this update. The audit tests used simulated timelines. No new totals from the owner's log have been claimed.
+
+## Windows restart evidence review
+
+The 100 timestamped entries in the two saved traces match the original Windows job output in sequence. The archived job passed at f71bd79. The recorded gap from verification 5 to 6 was 3.681 seconds in the forced restart test. This interval includes the sixth test and does not measure restart overhead alone. The job's own recovery assertion confirmed the proposal, fixture and first five candidate results were unchanged.
+
+The current recovery test also compares the ten scan results, five replays and stage summaries. It requires every remaining candidate result in order. The saved trace and negative examples passed in a JavaScript harness. Running this stricter test against live Windows processes remains pending. The [first-six-hours report check](https://github.com/stardream07/flakyhunter/runs/157688760107) passed at 5390525 with 15 new issues.
