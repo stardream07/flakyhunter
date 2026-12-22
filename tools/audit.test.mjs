@@ -1,0 +1,59 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { order, run, allowed } from '../src/hunt.mjs'
+import { planOrders, cadence } from '../src/schedule.mjs'
+import { audit, intervals } from './audit.mjs'
+
+const stamp = n => new Date(n).toISOString()
+
+test('gaps within a batch break the local timing window without combining disjoint spans',()=>{
+  const marks = Array.from({length:29},(_,i)=>stamp(i*cadence+(i<14 ? 0 : 2700000)))
+  const report = intervals(marks)
+  assert.equal(report.gaps[0].ms,3600000)
+  assert.equal(report.sixHoursWithinThreshold,false)
+  assert.equal(intervals(Array.from({length:25},(_,i)=>stamp(i*cadence))).sixHoursWithinThreshold,true)
+  assert.throws(()=>intervals([stamp(2),stamp(1)]))
+})
+
+// In-memory test data only. No records are written or published.
+function sample() {
+  const identity = {key:'example',live:true,rehearsal:false,revision:'a'.repeat(40)}
+  const batches = planOrders().map((seeds,index)=>{
+    const offset = index*cadence+(index>=18 ? 2700000 : 0)
+    const time = n=>stamp(offset+n+(index===27 ? 7200000 : 0))
+    const scan = seeds.slice(0,10).map(seed=>run(seed))
+    const bad = scan.find(a=>!a.pass).seed,good = scan.find(a=>a.pass).seed
+    const before = {bad,good,failures:scan.filter(a=>!a.pass).length}
+    const attempts = [...seeds.slice(0,10),bad,good,bad,good,bad,...seeds].map((seed,i)=>{
+      const pass = i>=14 || run(seed).pass
+      return {seed,name:i<10?'scout-'+(i+1):i<15?'reproduce-'+(i-10):'verify-'+(i-14),
+        started:time(2*i+1),at:time(2*i+2),order:i===14?['price']:order(seed),
+        exitCode:pass?0:1,verdict:pass?'pass':'fail',
+        failures:pass?[]:[{name:'price',expected:10000,actual:8000}]}
+    })
+    return {index,started:stamp(offset),ended:time(100),before,attempts,outcome:'verified',
+      after:{passed:30,checks:240,suite:'passed'},change:{mode:'Tirion reuse',patch:allowed},
+      decision:{accepted:true,scout:'coupon-before-price',smith:'fresh-cart',extra:'private details'}}
+  })
+  const interrupted = stamp(27*cadence+3000000)
+  const state = {identity,batches,interrupted}
+  const snapshot = {identity,batches:batches.slice(0,-1),interrupted,active:{index:27}}
+  const recovery = {before:{interrupted,revision:identity.revision,spanMs:26*cadence+2700100,checks:6480},
+    checks:6720,recoveryStarted:stamp(27*cadence+9900000),recoveryEnded:batches.at(-1).ended}
+  const ledger = batches.map(b=>JSON.stringify({revision:identity.revision,...b})).join('\n')
+  const morning = {...identity,verified:28,checks:6720,orders:840,tirionRequests:0,
+    baselineFailures:batches.reduce((n,b)=>n+b.before.failures,0),eligibleForReview:false}
+  return {state,ledger,morning,snapshot,recovery}
+}
+test('the recovery never extends the original interval and arbitrary inputs stay private',()=>{
+  const data = sample()
+  const result = audit(data)
+  assert.equal(result.checks,6720)
+  assert.equal(result.timing.end,data.snapshot.batches.at(-1).ended)
+  assert.equal(result.rows.at(-1).start,data.recovery.recoveryStarted)
+  assert.equal(result.timing.sixHoursWithinThreshold,false)
+  assert.equal(JSON.stringify(result).includes('private details'),false)
+  assert.throws(()=>audit({...data,ledger:''}))
+  assert.throws(()=>audit({...data,snapshot:null}))
+  assert.throws(()=>audit({...data,morning:{...data.morning,checks:0}}))
+})

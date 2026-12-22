@@ -1,6 +1,6 @@
 # Continue Flakehunter here
 
-**20 December 2026, IST** · [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) closes 23 December at 11:59 pm IST. Target submission by 8 pm IST.
+**22 December 2026, IST** · [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) closes 23 December at 11:59 pm IST. Target submission by 8 pm IST.
 
 Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep this repository private until the owner approves a visibility change. Do not incur charges. All Actions workflows are manual only. Do not dispatch any unless free usage has been confirmed. No hosted shift was started. Never commit tokens, personal paths, private model transcripts or unreviewed run folders. Preserve Momo, the sword, the offline sample and the journal.
 
@@ -15,11 +15,11 @@ Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep th
 | Local access | Managed Windows shell and desktop failed before startup with CreateProcessWithLogonW error 3 even after a reconnect. Node bridge lacked a usable CODEX_CLI_PATH. The Windows host itself has not been inspected. |
 | Tirion development | [Linux lab](https://github.com/stardream07/flakyhunter/actions/runs/50634927941/job/156241899814) installed Tirion and loaded local Qwen. The development request timed out after 540 seconds with no code. npm failed before the model-backed hunt. The lock and parser fixes came later. Later Windows pilot progress is recorded below. No Tirion-authored implementation is claimed. |
 | SonarQube Cloud | [EU probe](https://github.com/stardream07/flakyhunter/actions/runs/50635136429/job/156242555872) returned 404 for the assumed default key. The project key and region are unconfirmed. Main is unverified and candidate pending. |
-| Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. The owner reached 27 verified batches with 6,480 candidate checks and no deferrals. The final batch stopped and its folder was missing. No qualifying uninterrupted run has been confirmed. |
+| Overnight | Planner checks found 990 distinct permutations across the sample, four pilot slots and full plan. Windows recovered b27 separately, reaching 28 verified batches, 840 orders and 6,720 checks. The original 27 had a 60.17-minute maximum gap. Six hours without intervention remains to be established. No candidate gate has passed. |
 
 ## Next milestones
 
-1. Keep Ollama running on Windows. Run `.\night-windows.ps1 -Mode LiveRehearsal` from the clean checkout to test the two local Omega agents and the Tirion repair. This requires two verified batches in at most four attempts. Keep one worker per shift ID.
+1. Inspect the existing evidence with `node tools/morning.mjs night-20261221-165404` and review the timing gaps and operator history. Preserve the recovered attempt separately from any new run.
 2. Launch local Tirion with `.\night-windows.ps1 -Mode Develop`. Use it for substantive remaining work, starting with [the general Scout selector](docs/scout-task.txt). Record the work for the demo. Ensure the tests include consistent failures, unrelated failures, duplicate rows and ambiguous precedents. The existing detector is still cart-specific. Document actual tool ownership honestly. The event requires Tirion as the primary development tool.
 3. Run the live rehearsal before leaving the machine unattended. The overnight command automates this gate. Verify the agent decisions, fixture diff, real model output format and candidate regression suite. If an uncertain request exists, inspect local artifacts without repeating the call. A failed or resumed full shift cannot count as uninterrupted. Review the morning summary and redacted log before sharing.
 4. Connect the private project to SonarQube Cloud if available without charges. Use the real project key and region. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
@@ -130,3 +130,9 @@ The standalone last-slot recovery tool checks original inputs and preserves stat
 ## Worker exit diagnostics · 22 December
 
 The scheduler now saves the child status, signal, recognized system error code and folder presence in the active checkpoint. The inspector can read that checkpoint when no batch directory exists. Older checkpoints have no such worker data. A JavaScript simulation confirmed that an ENOMEM startup error is retained and a subsequent test recovery launched only the final worker. This example is a simulated failure, not a diagnosis of the owner's interruption.
+
+## Windows recovery recorded · 22 December
+
+The owner's PowerShell summary at 29a7cdc confirmed 28 verified batches, 0 deferred, 840 candidate orders, 6,720 checks, 143 baseline scan failures, reuse verified and zero new Tirion requests. The original 27 spanned 11:25:35.645 to 19:41:16.485 UTC on 21 December. The reported maximum gap was 3,610,016 ms. The last batch was recovered separately from 07:28:08.768 to 07:30:58.151 UTC on 22 December. The runner kept eligibleForReview false and the candidate gate pending.
+
+The console confirms these totals. The original files are on the owner's computer. The new audit checks those files locally and exports a reduced log. Do not combine the recovery with the original interval or infer six hours without intervention from the span alone. The event FAQ sets a hands-off requirement. The 17-minute threshold is a local diagnostic. Synthetic tests check separation, gap detection, invalid totals, mismatched records and redaction. They are not event evidence.

@@ -2,7 +2,7 @@
 
 Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript demo, a coupon survives into the next test, so a ₹100 cart sometimes costs ₹80. The worker reproduces both outcomes, tries one fixture change in a private copy and reruns the suite. A human decides what to do with the diff.
 
-**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's local live pilot advanced to batch two, which requires a verified first Tirion repair. Smith abstained on the second review. Verified reuse and an uninterrupted night remain open. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
+**What has actually passed?** The [Windows check](https://github.com/stardream07/flakyhunter/actions/runs/50635582486/job/156243953104) at `f71bd79` ran Omega 1.8.3, 10 regression tests, a 45-process hunt with a preset repair, and a separate hard-kill recovery test. [Recorded timestamps](docs/evidence/windows-recovery.json) show verification picking up at six after five. The owner's Windows run at `29a7cdc` verified 27 batches and recovered the last one separately. The console showed 143 baseline failures, 840 verified orders, 6,720 candidate checks and zero deferrals. This shift reused a previously verified Tirion repair. It made zero new Tirion requests. The original attempt was interrupted and SonarQube remains unverified. See [HANDOFF.md](HANDOFF.md) for the evidence ledger.
 
 ## Windows setup
 
@@ -74,6 +74,12 @@ Keep the checkout at the recorded revision. Do not pull, delete the missing work
 
 Recovery saves and verifies a private copy of the original state and ledger under `runs/SHIFT_ID/handover/before-recovery`, then asks the original scheduler to run the missing slot with the same repair. It never replays the pilot. A saved `recovery.json` distinguishes the recovery time from the earlier interrupted attempt. Preserve both time ranges. The original start time in the scheduler for the pending slot includes the interruption. No recovery counts as an uninterrupted run.
 
+### Inspect a completed night
+
+From the project root, run `node tools/morning.mjs SHIFT_ID`. The audit reads the saved ledger and checkpoint. For a last-slot recovery it also checks the original snapshot and separates the later work. It does not launch agents, modify records, publish files or change eligibility. The new review directory holds `night-log.json` with UTC events, test orders, counts and timing gaps. Review it before sharing and keep the original files private.
+
+The project highlights silences longer than the 15-minute cadence plus two minutes. This is a local diagnostic. The [event FAQ](https://www.wemakedevs.org/hackathons/nightshift) asks for six consecutive hours without human input. Check what actually happened during any gaps. Neither intent nor human intervention can be established from timestamps alone. To test the audit in isolation, run `node --test tools/audit.test.mjs`.
+
 ## SonarQube Cloud
 
 [Connect GitHub](https://docs.sonarsource.com/sonarqube-cloud/getting-started/github), grant access only to this repository and select automatic analysis if available. Check that private analysis fits the available plan before proceeding. Keep the repository private until the owner explicitly approves publication.
@@ -84,6 +90,6 @@ Use a clean, published main checkout. Set `SONAR_REGION` to `us` for a US projec
 
 Open `index.html` directly for Momo, the sword animation, pause, resume, replay and the rejected skip demonstration. The browser uses a bundled cart implementation. It launches no tools. Use `npm.cmd run dev` for the local Vite server.
 
-ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A later single-word pilot reached the second batch, evidence that the first local Tirion choice passed verification. The original first report has not been independently inspected. Primary development with Tirion remains unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
+ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A later single-word pilot reached the second batch, evidence that the first local Tirion choice passed verification. The later verification shift validated the prior repair's saved evidence before reuse. Primary development with Tirion remains unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
 
 [Hackathon](https://www.wemakedevs.org/hackathons/nightshift) · [Original plan](docs/IMPLEMENTATION_PLAN.md) · [Storyboard](docs/STORYBOARD.md) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion offline mode](https://www.tirioncode.com/docs/local-models/)
