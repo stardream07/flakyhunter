@@ -1,8 +1,9 @@
 // Run from the project root after the private demo has been generated.
-// Open the returned path. Only this new page auto-renders. No worker or server starts.
+// Open the returned path. Add --manual to attach a clip instead of auto-rendering. No worker or server starts.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { scenes } from './demo.mjs'
 
 function exportDraft() {
   const get = id => document.getElementById(id)
@@ -53,12 +54,18 @@ function exportDraft() {
   begin()
 }
 
-function renderCopy(page) {
+function renderCopy(page,manual) {
   if (!page.includes('<title>Flakehunter · Private review</title>') ||
       !page.includes('id="start"') || !page.includes('id="save"') ||
       !page.includes('function player(data)') || !page.includes('</script></body></html>'))
     throw Error('Expected an existing Flakehunter private demo.')
-  return page.replace('</script></body></html>', () =>
+  // Refresh captions only in the new copy. Preserve the audited payload and original page.
+  const from = page.indexOf('function scenes(d)')
+  const to = page.indexOf('function player(data)',from)
+  if (from < 0 || to <= from) throw Error('Unknown demo caption format.')
+  const updated = page.slice(0,from) + scenes.toString() + '\n' + page.slice(to)
+  if (manual) return updated
+  return updated.replace('</script></body></html>', () =>
     '\n' + exportDraft.toString() + '\nexportDraft()\n</script></body></html>')
 }
 
@@ -75,5 +82,5 @@ function locate() {
 const directory = locate()
 const source = readFileSync(resolve(directory,'demo.html'),'utf8')
 const output = resolve(directory,'draft-'+randomUUID()+'.html')
-writeFileSync(output,renderCopy(source),{flag:'wx'})
+writeFileSync(output,renderCopy(source,process.argv.includes('--manual')),{flag:'wx'})
 console.log(output)
