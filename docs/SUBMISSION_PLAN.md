@@ -8,7 +8,7 @@
 
 **Title** — Flakehunter · Momo and the ₹20 mystery
 
-**One line** — Momo finds the test that left a discount in a shared cart, proves the fix on the same failing order and leaves a reviewed diff for the morning.
+**One line** — Momo finds the test that left a discount in a shared cart, proves the fix on the same failing order and leaves a diff for morning review.
 
 **Project description**
 
@@ -71,7 +71,7 @@ This cut visualizes evidence. It does not film the CLI. Without real Tirion foot
 ## Release checks
 
 1. Resolve eligibility first. Unsent question for the organizers — “Codex wrote most of our implementation. Tirion supplied two regression examples and selected a fixture in an earlier pilot. We reuse that choice and disclose the split. Does this qualify under the primary-tool rule?”
-2. Check personal registration for any additional members. Inspect repository history, commit metadata, screenshots and recordings for private material. One historical commit uses a non-noreply address. Review this before making the history public. Do not rewrite history automatically.
+2. Check personal registration for any additional members. Inspect repository history, commit metadata, screenshots and recordings for private material. GitHub returned the same non-noreply address in author and committer metadata across 57 commits through dca8603. Confirm the owner is comfortable exposing it before making the history public. Do not rewrite history automatically.
 3. Inspect the new export locally. Expect revision `a6cca3f`, 28 verified, zero new Tirion requests, no recovery, 24 completed in the first six hours, zero gaps over threshold there and pending candidate gate. Keep the earlier 27 batches and separate recovery out of it. Only with explicit log approval, stage the reviewed timestamped export under `runs/` using its exact path. Do not publish a whole private demo directory.
 4. Only after visibility approval, verify the public repository, log, dashboard and video from a signed-out browser. Confirm a passing SonarQube check on the exact final revision. A pending candidate remains unmerged.
 5. Submit the required form and feedback only with approval. Save the confirmation privately. No paid tools, trials, cloud inference or GitHub Actions. No overnight rerun is scheduled.
