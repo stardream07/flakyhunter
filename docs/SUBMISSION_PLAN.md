@@ -38,7 +38,7 @@ Codex wrote most of the project. Two Tirion examples informed regression tests. 
 
 **Worked.** Running the CLI locally made a bounded fixture decision possible without a hosted inference service. A single-word choice was easy to validate. Two examples with competing failures improved the tests for when Scout should abstain.
 
-**Friction.** A development prompt timed out. A later reply contained a JSON invocation instead of selector code. An early exact-text guard rejected a completed answer, and matching an exported session back to a prompt was unreliable. We kept uncertain requests closed to avoid duplicate inference.
+**Friction.** A development prompt timed out. A later reply contained a JSON invocation instead of selector code. During report planning the local model proposed priorities, then printed patch instructions with no tool calls. A clear applied-versus-proposed indicator would help. An early exact-text guard rejected a completed answer, and matching an exported session back to a prompt was unreliable. We kept uncertain requests closed to avoid duplicate inference.
 
 **Request.** Please expose a stable, offline request ID that connects the prompt, tool calls, final answer and changed files. A read-only command to recover the last completed response would help after a timeout.
 
@@ -66,19 +66,19 @@ From the project root, run `node docs/export-draft.mjs --review` to print the ne
 
 The refresh finds the original live shift by revision and timing. It compares the newly audited state and ledger with the existing export, rejects conflicts and reads only JSON from the previous movie page. The three separate recovery timestamps come from that page. The app, art, report and player come from the current source. Never edit the saved files to satisfy a check.
 
-Use `studio.html` for final production. Choose a reviewed local Tirion development clip up to 40 seconds long. Screen out paths, secrets, prompts containing private details and account information. The studio captures only the canvas and omits audio. Choose 1080p if the machine can sustain it, otherwise 720p. Click **Render WebM**, keep the tab visible and inspect playback before saving. The download is a separate local file.
+Use `studio.html` for final production. Select the second local Tirion recording from December 23. For a video longer than 40 seconds, the studio inserts the opening eight seconds, omits the bottom 10% and labels the excerpt as planning. The second recording shows the proposed review criteria. Its final response reported no tool calls. It establishes a design discussion only. Do not run the suggested commands or claim the feature shipped. A shorter clip of up to 40 seconds plays in full without cropping. Screen out paths, secrets, prompts containing private details and account information. The studio captures only the canvas and omits audio. Choose 1080p if the machine can sustain it, otherwise 720p. Click **Render WebM**, keep the tab visible and inspect playback before saving. The download is a separate local file.
 
 | Base timeline | Evidence |
 | --- | --- |
 | 0:00–0:23 | Price changes with order, same failing seed and passing control |
 | 0:23–0:40 | Omega handoff and the negative test informed by Tirion |
-| 0:40 | Insert real Tirion development footage here. Later times shift by the clip duration |
+| 0:40 | The planning excerpt runs until 0:48. Add eight seconds to each subsequent time for this cut |
 | 0:40–0:58 | Permitted scratch edit and matched rerun |
 | 0:58–1:18 | Separate forced restart after verification 5 and continuation at 6 |
 | 1:18–1:40 | Six-hour interval, full baseline and successful candidate checks |
 | 1:40–2:00 | Main analysis, candidate review and sunrise |
 
-The base cut lasts 120 seconds and the maximum is 160 seconds. Animated events reconstruct measured results. They are not terminal recordings. The owner still needs authentic Tirion development footage. For direct agent and recovery footage use only genuinely recorded material. If adding it in a separate editor, keep the total under three minutes. No clip resolves the primary-tool requirement by itself.
+The planning cut lasts 128 seconds. The base cut lasts 120 seconds and the maximum is 160 seconds. Animated events reconstruct measured results. They are not terminal recordings. The planning clip does not demonstrate an implemented edit. The event asks for footage of Tirion building the project. For direct agent and recovery footage use only genuinely recorded material. If adding it in a separate editor, keep the total under three minutes. No clip resolves the primary-tool requirement by itself.
 
 ## Release checks
 
