@@ -4,13 +4,18 @@ Momo hunts a flaky Vitest failure while you sleep. In the included TypeScript de
 
 ## What ran on Windows
 
-| Evidence | Result |
-| --- | --- |
-| [Overnight verification](docs/evidence/windows-scout.md) · `29a7cdc` | 143 of 280 baseline orders failed. The candidate passed 840 orders and 6,720 checks, including one separately recovered batch. |
-| [Restart test](docs/evidence/windows-recovery.json) · `f71bd79` | Omega 1.8.3 resumed at verification 6 after a forced stop at 5. This separate exercise used a preset repair. |
-| [SonarQube Cloud](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) | Check the latest published main revision. The local fixture change still needs separate analysis. |
+**December 22–23 · 28 verified batches, zero deferred.** In the [first six hours](docs/evidence/submission-review.md#december-2223-windows-run), Omega completed 24 batches and 5,760 candidate checks. There were no gaps longer than 17 minutes in that window. The owner independently confirmed no intervention. The longest stretch within that local gap limit was 407 minutes.
 
-The overnight run reused a verified Tirion repair and made zero new Tirion requests. The original 27 batches span 8h 15m 40s with five scheduling gaps. Batch 28 ran separately. See [HANDOFF.md](HANDOFF.md) for the evidence and limitations.
+| Stage | Observed result |
+| --- | --- |
+| Reproduce | 143 of 280 baseline orders failed across the full run. Scout found the price test failed when coupon ran first. |
+| Review | Smith recommended a fresh cart. The worker reused the earlier Tirion selection `isolated` in scratch copies. The shift made zero new Tirion requests. |
+| Verify | All 840 candidate orders passed, covering 6,720 checks. The local audit marked the candidate ready for human review. |
+| Decide | [SonarQube Cloud](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) passed on the [checked-out revision](https://github.com/stardream07/flakyhunter/runs/157707060154). The scratch change still has a pending gate. Nothing was merged. |
+
+The [earlier December 21–22 run](docs/evidence/windows-scout.md) had 27 original batches and a separate last-slot recovery. None contributes to the figures above. A [separate preset restart test](docs/evidence/windows-recovery.json) demonstrated resumption from verification 6 after a forced stop at 5.
+
+**Try it locally.** Open [index.html](index.html) in a browser for the illustrated replay. For real Vitest execution and the forced restart, use the Windows instructions below. The timestamped export stays private pending review and permission.
 
 ## Windows setup
 
@@ -129,7 +134,9 @@ The verifier checks the remote commit and latest analysis twice, then writes the
 
 Open `index.html` directly for Momo, the sword animation, pause, resume, replay and the rejected skip demonstration. The browser uses a bundled cart implementation. It launches no tools. Use `npm.cmd run dev` for the local Vite server.
 
-ChatGPT Codex built the scaffold, integration code, checks and scheduler. Tirion CLI installed successfully. Its first development prompt timed out. In a separate local rehearsal, both Omega agents approved a fresh cart and Tirion completed its request, but the original exact-text guard rejected the answer. A second attempt using the CLI output schema exited with code 1 before verification. A later single-word pilot reached the second batch, evidence that the first local Tirion choice passed verification. The later verification shift validated the prior repair's saved evidence before reuse. Primary development with Tirion remains unproven. This is a single-fixture demonstration, with no support for untrusted repositories.
+ChatGPT Codex wrote most of the implementation, including the selector, scheduler, checks and integration. Tirion CLI supplied [two development examples](docs/evidence/submission-review.md) that Codex adapted into negative tests. In a separate pilot Tirion chose `isolated`. The worker constructed the restricted fixture edit. Later shifts reused that choice. Local Qwen 2.5 Coder 3B via Ollama powered the Omega reviews. The available evidence does not establish Tirion as the primary development tool.
+
+This demonstration targets a single trusted TypeScript fixture. Do not run it on untrusted code.
 
 [Hackathon](https://www.wemakedevs.org/hackathons/nightshift) · [Original plan](docs/IMPLEMENTATION_PLAN.md) · [Storyboard](docs/STORYBOARD.md) · [Omega recipes](https://github.com/future-agi/omega/tree/main/examples/cookbook) · [Tirion offline mode](https://www.tirioncode.com/docs/local-models/)
 
