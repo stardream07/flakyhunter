@@ -1,54 +1,100 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flakehunter · Moonlit Bridge</title>
-<style>body{background:#0a0a1a;margin:0;padding:clamp(8px,4vw,60px)}main{max-width:820px;margin:auto}</style></head>
-<body><main><div id="momo-hunt">
+<title>Flakehunter — The ₹20 Mystery</title>
 <style>
-#momo-hunt{font:14px/1.55 system-ui,sans-serif; color:#f2efff;background:#121229;border:1px solid #383655;border-radius:18px;overflow:hidden;color-scheme:dark;--mint:#8ff2d0;--dim:#b7b4d1}
-#momo-hunt *{box-sizing:border-box}
-#momo-hunt header,#momo-hunt .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
-#momo-hunt header{padding:16px 20px;background:#1c1b36}
-#momo-hunt h2{margin:0;font:700 21px/1.2 Georgia,serif;letter-spacing:.3px;color:#fff5d1}
-#momo-hunt .eyebrow{letter-spacing:1.4px;font:600 11px/1.6 ui-monospace,monospace;text-transform:uppercase;color:#cec7ff}
-#momo-hunt .tag{color:var(--mint);font:12px ui-monospace,monospace}
-#momo-hunt canvas{width:100%;display:block;image-rendering:pixelated}
-#momo-hunt .deck{padding:18px 20px}
-#momo-hunt p{margin:6px 0 12px;color:var(--dim);font-size:14px}
-#momo-hunt button,#momo-hunt select{min-height:40px;border:1px solid #474568;background:#242340;color:#f2efff;border-radius:8px;padding:8px 13px;font:600 13px system-ui;max-width:100%;cursor:pointer}
-#momo-hunt button:disabled,#momo-hunt select:disabled{opacity:.5;cursor:default}
-#momo-hunt button:hover:not(:disabled){filter:brightness(1.18)}
-#momo-hunt .primary{background:var(--mint);color:#112923;border-color:var(--mint)}
-#momo-hunt .track{display:flex;gap:3px;margin:10px 0 12px;min-height:12px}
-#momo-hunt .track i{background:#343353;border-radius:2px;flex:1}
-#momo-hunt .track .good{background:#76dcba}
-#momo-hunt .track .bad{background:#ff899f}
-#momo-hunt .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
-#momo-hunt details{border-top:1px solid #373654;margin-top:16px;padding-top:12px;color:var(--dim)}
-#momo-hunt summary{cursor:pointer;color:#efe9ff;font-weight:550}
-#momo-hunt .log{font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:10px}
-#momo-hunt .log div{padding:7px 0;border-top:1px solid #302f4b}
-#momo-hunt .log b{color:var(--mint)}
-#momo-hunt .log .err{color:#ff9cb2}
-#momo-hunt .log small{display:block;font:inherit;color:#b2b0cd}
-#momo-hunt .desc{min-height:42px}
-#momo-hunt .dim{color:var(--dim);font-size:12px}
-@media(max-width:475px){#momo-hunt .deck,#momo-hunt header{padding:14px}#momo-hunt .controls button{flex:1}#momo-hunt .controls select{width:100%}}
-</style>
-<header><h2>Flakehunter</h2><span class="eyebrow">01 &nbsp; / &nbsp; Moonlit bridge</span></header>
-<canvas width="400" height="144" role="img" aria-label="Momo, a hooded chibi hunter, tracks a glitch ghost on a moonlit bridge"></canvas>
-<div class="deck">
-<div class="row"><span class="eyebrow">Cart suite &nbsp;·&nbsp; 8 tests</span><span class="tag" id="fh-progress">Ready</span></div>
+:root{color-scheme:dark;--mint:#8cf3d1;--rose:#ff96a9;--gold:#ffda94;--line:#333456;--dim:#bdbfdf;--ink:#10112b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 72% 13%,#242150,transparent 52%),#0b0c21;color:#f6f4ff;min-height:100vh;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{width:min(1160px,92%);margin:auto;padding:0 0 48px}
+header,nav,.line,.actions,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.line{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:20px 0}
+.brand{letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.brand svg{width:34px}
+a{color:var(--mint);text-underline-offset:4px}
+small,nav,.count{font-size:14px;color:var(--dim)}
+.eyebrow,.tag,.num{font:700 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.hero{display:grid;align-items:center;grid-template-columns:minmax(0, .86fr) minmax(0,1.32fr);gap:clamp(20px,4vw,56px);padding:clamp(26px,4.8vh,62px) 0}
+h1,h2,h3,p,figure{margin:0}
+h1{font:700 clamp(42px,4.6vw,68px)/1.03 Georgia,serif;letter-spacing:-.046em;color:#fff4d6;margin:12px 0 18px}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font-size:clamp(19px,2vw,24px);line-height:1.22;letter-spacing:-.025em}
+h3{font-size:17px}
+p{color:var(--dim);margin:.5em 0}
+.lead{font-size:clamp(18px,1.6vw,21px);color:#fff}
+.actions{margin-top:20px}
+button,select,summary{cursor:pointer;color:inherit;font:inherit}
+button,select{font:600 15px "Segoe UI",system-ui,sans-serif;background:#1a1c3a;border:1px solid #4a4b71;border-radius:8px;min-height:46px;padding:10px 16px;max-width:100%}
+button:disabled{opacity:.52;cursor:default}
+button:not(:disabled):hover,select:not(:disabled):hover{border-color:var(--mint);filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.primary{background:var(--mint);color:#072923;border-color:var(--mint);padding-inline:22px;font-weight:750}
+label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:14px;margin-top:12px}
+select{min-height:40px;padding:6px 10px;font-size:14px;color:#e5e5fa}
+figure{border:1px solid #50457f;border-radius:16px;overflow:hidden;background:#141531;box-shadow:0 14px 52px #08071a59}
+canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+figcaption{padding:17px 22px 19px}
+.tag{color:#bbb4ff}
+#fh-progress,.ok,b{color:var(--mint)}
+#fh-progress{font:600 13px ui-monospace,monospace}
+.track{display:flex;gap:3px;margin:11px 0 16px;height:8px}
+.track i{background:#383a60;border-radius:2px;flex:1}
+.track .good{background:var(--mint)}
+.track .bad{background:var(--rose)}
+#fh-detail{min-height:3.2em;margin:6px 0 0;font-size:15px;overflow-wrap:anywhere}
+.evidence{padding-top:22px;border-top:1px solid var(--line)}
+.orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 22px}
+.orders article{padding:0 28px;border-left:1px solid var(--line)}
+.orders article:first-child{padding-left:0;border:0}
+.orders article:last-child{padding-right:0}
+.orders strong{font:700 28px/1.45 Georgia,serif;display:block}
+.orders p{margin:.2em 0}
+.num{color:var(--dim)}
+.err,del{color:var(--rose)}
+ins{color:var(--mint);text-decoration:none}
+del{text-decoration:none}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+details{background:var(--ink);border:1px solid var(--line);border-radius:12px;min-width:0}
+summary{padding:15px 18px;font-weight:650;cursor:pointer}
+summary:hover{color:var(--mint)}
+details>div{padding:0 18px 16px;font-size:14px}
+code,.log{font:14px/1.65 Consolas,monospace;overflow-wrap:anywhere}
+.log{max-height:320px;overflow:auto;font-size:13px}
+.log div{padding:10px 0;border-top:1px solid var(--line)}
+.log small{display:block;font:inherit}
+footer{margin-top:22px;font-size:13px;color:var(--dim)}
+[hidden]{display:none!important}
+@media(max-width:940px){.hero{grid-template-columns:1fr 1.3fr}.actions{gap:8px}button{padding-inline:12px}.orders article{padding:0 14px}}
+@media(max-width:760px){main{max-width:570px}.hero,.lower{grid-template-columns:1fr}.hero{padding:22px 0;gap:18px}header{padding:14px 0;gap:6px}nav,small{font-size:13px}h1{font-size:clamp(35px,9vw,46px);margin:6px 0 10px}figcaption{padding:14px}.orders{grid-template-columns:1fr;gap:12px}.orders article,.orders article:first-child,.orders article:last-child{border:0;border-left:2px solid var(--line);padding:0 0 0 14px}.orders strong{font-size:22px}.actions{margin-top:15px}#fh-detail{min-height:0}.lead{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head>
+<body><main id="momo-hunt">
+<header><div class="brand"><svg viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges"><path fill="#8cf3d1" d="M6 11L15 2h4v4L10 15z"/><path stroke="#fff9de" d="M8 13l9-9"/><path stroke="#ffda94" stroke-width="2" d="M4 9l7 7m-9 2 5-5"/><path fill="#fb6582" d="M7 14H1v-3l4 1z"/></svg>Flakehunter</div>
+<nav aria-label="Investigation"><span id="fh-source">Interactive example · Runs locally</span><!-- report-links --></nav></header>
+<div class="hero">
+<section><div class="eyebrow">Momo’s night shift &nbsp; / &nbsp; Case 01</div>
+<h1>The <em>₹20</em> Mystery</h1>
+<p class="lead">Same cart. Same test. Why does ₹100 sometimes become ₹80?</p>
+<p>While you sleep, Momo hunts flaky tests, replays the failure and checks a repair before you review it.</p>
+<div class="actions"><button type="button" class="primary" id="fh-start">Start the hunt</button><button type="button" id="fh-replay" disabled>Replay</button></div>
+<label id="fh-choice">Repair <select id="fh-mode"><option value="fresh">Fresh cart per test</option><option value="skip">Try skipping the price test</option></select></label>
+</section>
+<figure><canvas width="400" height="144" role="img" aria-label="Momo with a lantern and a glitch ghost on the moonlit bridge"></canvas>
+<figcaption><div class="line"><span class="tag" id="fh-stage">Moonlit bridge</span><span id="fh-progress">8 cart tests</span></div>
 <div class="track" aria-hidden="true" id="fh-track"></div>
-<section aria-live="polite"><h2 id="fh-status">The case of the missing 20%</h2>
-<p class="desc" id="fh-detail">A ₹100 cart sometimes costs ₹80 without a coupon. Help Momo catch the test that leaves a discount behind.</p></section>
-<div class="controls">
-<button class="primary" id="fh-start">Start hunt</button><button id="fh-replay" disabled>Replay</button>
-<select aria-label="Repair strategy" id="fh-mode"><option value="fresh">Fresh cart per test</option><option value="skip">Try skipping price test</option></select>
+<div role="status" aria-atomic="true"><h2 id="fh-status">The price test passes on its own.</h2>
+<p id="fh-detail">Run it alongside seven other tests. Watch how a change in order can change the price.</p></div></figcaption></figure>
 </div>
-<details id="fh-journal"><summary>Hunter’s journal &nbsp;·&nbsp; <span id="fh-count">0 runs</span></summary>
-<div class="log" id="fh-log"></div></details>
-<p class="dim">Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes</p>
-</div></div>
+<section class="evidence"><div class="line"><h2>Follow the discount</h2><small>Expected price · ₹100</small></div>
+<div class="orders">
+<article><span class="num">01 &nbsp; Before</span><p>Coupon → Price</p><strong id="fh-before">Waiting for scan</strong></article>
+<article><span class="num">02 &nbsp; Control</span><p>Price → Coupon</p><strong id="fh-control">Waiting for replay</strong></article>
+<article><span class="num">03 &nbsp; After</span><p>Fresh cart → Price</p><strong id="fh-after">Awaiting repair</strong></article>
+</div></section>
+<div class="lower"><details id="fh-diff"><summary>Proposed change · src/fixture.mjs</summary>
+<div><code><del>− export const fixture = leaking</del><br><ins>+ export const fixture = isolated</ins></code><p>Each test gets its own cart. All eight checks stay in place.</p></div></details>
+<details id="fh-journal"><summary>Hunter’s journal &nbsp;·&nbsp; <span class="count" id="fh-count">0 runs</span></summary><div class="log" id="fh-log" tabindex="0">Run the hunt to inspect each test order.</div></details></div>
+<footer id="fh-note">This example uses a built-in cart and preset decisions. It runs offline and leaves your repository unchanged.</footer>
 <script type="application/json" id="fh-archive">null</script>
 <script>
 (()=>{
@@ -116,8 +162,8 @@ function evidence(rows) {
   })
   return suspect && matches
 }
-const original = 'const fixture = leaking'
-const allowed = 'const fixture = isolated'
+const original = 'export const fixture = leaking'
+const allowed = 'export const fixture = isolated'
 function acceptPatch(candidate) {
   return typeof candidate === 'string' && candidate.trim() === allowed
 }
@@ -208,10 +254,10 @@ function makeScene(canvas) {
     'xvvxxx..xx..xvx..',
     'xxx..........xx..']
   function paint(t) {
-    const dawn=mode==='clear'
+    const rest=mode==='rest', dawn=mode==='clear'||rest
     const a=(t-start)/1000, wave=reduced?0:Math.sin(t/310)
     const slash=mode==='strike', hit=slash && a>.28
-    const wind=mode==='scan' || mode==='verify'
+    const wind=mode==='scan' || mode==='track' || mode==='verify'
     const sky=c.createLinearGradient(0,0,0,108)
     sky.addColorStop(0,dawn?'#503876':'#11123e')
     sky.addColorStop(.55,dawn?'#ef8885':'#413991')
@@ -244,14 +290,27 @@ function makeScene(canvas) {
       const x=i*77%400,y=75+i*31%40+wave*2
       glow(x,y,4,'#ffd58877');box(x,y,1,1,'#ffee99')
     }
-    const x=(slash?133+Math.round(Math.max(0,Math.min(1,(a-.13)*5))*51):mode==='verify'?181:130)+(wind?Math.round(wave*2):0)
+    const x=(slash?133+Math.round(Math.max(0,Math.min(1,(a-.13)*5))*51):mode==='verify'?181:mode==='track'?154:130)+(wind?Math.round(wave*2):0)
     const y=61+(wind?Math.round(wave*2):0)
     orb(x+19,115,4,ink)
     for(let i=0;i<31;i++){
       const fy=y+33+Math.sin(i/6+t/350)*3+i*.14
       box(x+9-i,fy,1,6,'#9e1d49');box(x+9-i,fy,1,4,'#f34764')
     }
-    sprite(hero,x,y,2)
+    if(rest) {
+      sprite(hero.slice(0,21),x,y+12,2)
+      box(x+10,108,33,7,ink);box(x+12,108,28,4,'#514282')
+      for(const i of [0,1]) {
+        box(x+34+i*4,109+i*3,11,4,'#c98a4c')
+        box(x+50+i*13,99-i,13,14,'#a25443')
+        box(x+51+i*13,99-i,11,11,'#ffebbb')
+        for(let j=0;j<3;j++) box(x+53+i*13,101-i+3*j,7,1,'#a66b59')
+      }
+      glow(x+63,95,21,'#ffca6288')
+    } else sprite(hero,x,y,2)
+    if(mode==='track') {
+      for(let j=0;j<4;j++) box(203+12*j,106-Math.round(Math.sin(t/210+j)*2),5,2,'#8cf3d1')
+    }
     const active=mode==='charge'||slash||mode==='verify'
     if(active){
       c.save(); c.translate(x+37,y+40)
@@ -265,7 +324,7 @@ function makeScene(canvas) {
       box(12,0,57,1,'#edffdb');box(6,-12,5,25,'#ffc45a')
       orb(8,0,6,'#b85e35');star(8,0,7,'#fff298');orb(8,0,2,'#67fff1')
       c.restore()
-    } else {
+    } else if(!rest) {
       box(x+36,y+39,12,2,'#ae7145')
       box(x+45,y+38,1,7,'#efb677')
       glow(x+45,y+47,19,'#ffb749')
@@ -279,18 +338,27 @@ function makeScene(canvas) {
       c.globalAlpha=1;sprite(ghost,gx,gy,2)
       for(let i=0;i<7;i++)box(gx+34+i*2,gy+5+(i*7)%23,3,2,'#e57cf7')
     }
-    if(hit || dawn){
+    if(hit || (dawn&&!rest)){
       for(let j=0;j<19;j++){
         const f=Math.min(1,Math.max(0,a-.25)*2.6)
         star(265+Math.cos(j*2.4)*(j+18)*f,87+Math.sin(j*2.4)*27*f,1+j%3,'#fff49b')
       }
       if(hit)for(let i=0;i<96;i++)box(215+Math.cos(i/50-1.25)*60,93+Math.sin(i/50-1.25)*51,3,3,'#d9fff3')
     }
-    if(mode==='blocked'){orb(226,87,15,'#ff8e93');orb(226,87,12,ink);box(224,78,4,11,'#ff8e93');box(224,92,4,3,'#ff8e93')}
-    if(!reduced && a<1.3) timer=requestAnimationFrame(paint)
+    if(mode==='blocked'){
+      glow(207,88,35,'#ff7a9988')
+      for(let i=0;i<19;i++){
+        const w=16-Math.max(i-10,0)
+        box(207-w,76+i*1.6,w*2,2,'#ff8e93')
+        if(i>1&&i<16)box(210-w,76+i*1.6,w*2-6,2,ink)
+      }
+      box(205,82,4,11,'#ffda94');box(205,95,4,3,'#ffda94')
+    }
+    if(!reduced && a<2.2) timer=requestAnimationFrame(paint)
   }
   return next => {
     cancelAnimationFrame(timer)
+    if(next==='pause')return
     start=performance.now()
     mode=next
     paint(start+(reduced?900:0))
@@ -302,15 +370,36 @@ function mount(){
   const get=id=>root.querySelector('#fh-'+id)
   const scene=makeScene(root.querySelector('canvas'))
   const start=get('start'), replay=get('replay'), mode=get('mode')
-  if(archive) mode.hidden=true
+  if(archive) {
+    get('choice').hidden=true
+    start.textContent='Play saved hunt'
+    get('source').textContent='Vitest replay · '+(root.dataset.method||'Recorded orders')
+    get('note').textContent='Recorded orders only. No agents run during playback. The scratch change still needs review.'
+  }
   let frames=[], playing=false, paused=false, reviewing=false, index=0, timer
+  const labels={scan:'01 · Investigate',track:'02 · Scout',charge:'03 · Smith',strike:'04 · Apply',verify:'05 · Verify',clear:'06 · Sunrise',rest:'07 · Handover',blocked:'Guardrail'}
+  let currentPose
   function show(frame) {
     const {pose,status,detail,rows,stage,total,entries}=frame
-    scene(pose)
+    if(frame.pose!==currentPose || pose==='strike')scene(pose)
+    currentPose=pose
+    const scan=entries.find(e=>e.phase==='Scan'&&!e.row.pass)
+    const control=entries.find(e=>e.phase==='Reproduction'&&e.row.pass)
+    const matched=entries.find(e=>e.phase==='Repair'&&e.row.seed===scan?.row.seed)
+    const result=(key,entry,empty)=>{
+      const node=get(key)
+      node.className=entry?(entry.row.pass?'ok':'err'):''
+      node.textContent=entry?'₹'+entry.row.checks.find(c=>c.name==='price').actual/100+
+        (entry.row.pass?' · Passed':' · Failed'):empty
+    }
+    result('before',scan,'Scanning…')
+    result('control',control,'Waiting for replay')
+    result('after',matched,pose==='blocked'?'No repair':pose==='verify'?'Checking…':'Awaiting repair')
+    get('stage').textContent=labels[pose]
     get('progress').textContent=(reviewing?'Replay · ':'')+stage
     get('status').textContent=status
     get('detail').textContent=detail
-    get('count').textContent=entries.length+' runs'
+    get('count').textContent=entries.length+(entries.length===1?' run':' runs')
     paintTrack(rows,total)
     get('log').replaceChildren(...entries.slice().reverse().map(journalEntry))
   }
@@ -344,7 +433,7 @@ function mount(){
       const row=check(seed)
       save('Scan',row);before.push(row)
       const bad=before.filter(r=>!r.pass).length
-      yield frame('scan','Tracking the ghost', 'Seed '+row.seed+' · '+row.checks.map(t=>t.name).join(' → '),before.length+'/10 · '+bad+' failed',315)
+      yield frame('scan','Shuffling the test order', 'Seed '+row.seed+' · '+(row.pass?'Price ran first and saw ₹100.':'Coupon ran first. The cart kept a 20% discount and price saw ₹80.'),before.length+'/10 · '+bad+' failed',315)
     }
     if (!evidence(before)){
       yield frame('blocked','No reproducible suspect','No changes applied.','Review')
@@ -359,24 +448,26 @@ function mount(){
       yield frame('blocked','Could not reproduce','Holding this case for review.','Review')
       return
     }
-    yield frame('charge','Caught the coupon leak','Price passed alone. Seed '+fail.seed+' failed twice after coupon. Seed '+pass.seed+' passed twice with price first.','Reproduced',1900)
+    yield frame('track','Scout traced the discount','Price passed alone. Seed '+fail.seed+' failed twice after coupon. Seed '+pass.seed+' passed twice with price first.','Reproduced',2800)
+    yield frame('charge','Smith reviews the evidence',strategy==='skip'?'Would skipping the price test solve the problem?':'The tests share a cart. Smith recommends a fresh one for each test.','Review',2200)
     const patch=strategy==='skip'?'test.skip("price")':allowed
     if(!acceptPatch(patch)){
       yield frame('blocked','Momo blocked the shortcut','Skipping the price check would hide the bug. The repair was rejected and the test stayed intact.','Rejected',700)
       return
     }
     const fixture=isolated
-    yield frame('strike','Momo strikes!','Replaced the shared cart with a new cart for each test. All eight assertions are unchanged.','Patch applied',970)
+    yield frame('strike','Momo separates the carts','Replaced the shared cart with a new cart for each test. All eight assertions are unchanged.','Fixture changed',1500)
     for (const seed of seeds(30)){
       const row=check(seed,fixture)
       after.push(row);save('Repair',row)
-      yield frame('verify','Checking the repair',after.length<=10?'Replaying the original orders, including the failures.':'Testing 20 new orders with the same assertions.',after.length+'/30 verified',105,true)
+      yield frame('verify','Checking the repair',after.length<=10?'Replaying the original orders, including the failures.':'Testing 20 new orders with the same assertions.',after.length+'/30 checked',after.length===1?850:145,true)
       if(!row.pass){
         yield frame('blocked','The ghost returned','Order '+row.seed+' still fails.','Review',500,true)
         return
       }
     }
-    yield frame('clear','Dawn on the bridge','Before repair, '+before.filter(r=>!r.pass).length+' of 10 orders failed. All 30 passed after repair, including 20 new orders. The patch still needs review.','240 checks passed',300,true)
+    yield frame('clear','Dawn on the bridge','Before repair, '+before.filter(r=>!r.pass).length+' of 10 orders failed. All 30 passed after repair, including 20 new orders. The patch still needs review.','240 checks passed',1800,true)
+    yield frame('rest','Ready for human review','All 30 orders passed. Check the fixture change and its quality gate before merging.','240 checks passed',250,true)
   }
   let stream
   function tick(){
@@ -394,7 +485,7 @@ function mount(){
     timer=setTimeout(tick,frame.delay/(reviewing?2:1))
   }
   function begin(review){
-    reviewing=review;paused=false;playing=true;index=0
+    reviewing=review;paused=false;playing=true;index=0;currentPose=null
     if(!review){frames=[];stream=hunt(mode.value)}
     replay.disabled=true;mode.disabled=true;start.textContent='Pause'
     tick()
@@ -403,7 +494,7 @@ function mount(){
     if(!playing) return begin(false)
     paused=!paused
     start.textContent=paused?'Resume':'Pause'
-    if(paused)clearTimeout(timer)
+    if(paused){clearTimeout(timer);scene('pause');currentPose=null}
     else tick()
   }
   replay.onclick=()=>begin(true)
