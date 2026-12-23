@@ -131,7 +131,7 @@ function screen(value) {
   function walk(item) {
     if(item===null || typeof item==='boolean' || Number.isSafeInteger(item)) return
     if(typeof item==='string') {
-      check(safe.has(item) || /^(scout|reproduce|verify)-[1-9]\d?$/.test(item) ||
+      check(safe.has(item) || /^(?:scout-(?:[1-9]|10)|reproduce-[0-4]|verify-(?:[1-9]|[12][0-9]|30))$/.test(item) ||
         /^2026-12-22T\d\d:\d\d:\d\d\.\d{3}Z$/.test(item),'Unexpected text in evidence. Nothing sent.')
       return
     }
@@ -319,6 +319,12 @@ function encode(ff,source,dir) {
 }
 
 async function main() {
+  // Audit and publish independently of soundtrack setup or active synthesis.
+  if(process.argv.includes('--log-only')) {
+    check(process.argv.includes('--publish-log'),'Use --publish-log with --log-only.')
+    publishIfRequested()
+    return
+  }
   await checkLinks()
   publishIfRequested()
   const src=choose()
