@@ -177,15 +177,19 @@ function player(data) {
     print(data.checks.toLocaleString('en-US')+' CANDIDATE CHECKS PASSED',74,400,'bold 23px monospace',gold)
     print('SCALE     0 – 100%',935,400,'20px monospace',muted)
   }
+  let planning=false
   let active=-1
   function draw(i,fraction,video,age=0) {
     block(0,0,1280,720,'#0c1028')
     if (video) {
-      const scale=Math.min(1220/video.videoWidth,596/video.videoHeight)
-      const w=video.videoWidth*scale,h=video.videoHeight*scale
+      const sw=video.videoWidth, sh=Math.floor(video.videoHeight*(planning?0.90:1))
+      const scale=Math.min(1220/sw,596/sh)
+      const w=sw*scale,h=sh*scale
       ctx.imageSmoothingEnabled=true
-      ctx.drawImage(video,(1280-w)/2,64+(596-h)/2,w,h)
-      print('TIRION     /     DEVELOPMENT RECORDING',50,42,'bold 20px monospace',mint)
+      ctx.drawImage(video,0,0,sw,sh,(1280-w)/2,64+(596-h)/2,w,h)
+      const title=planning?'TIRION     /     MORNING REPORT PLANNING':'TIRION     /     DEVELOPMENT RECORDING'
+      print(title,50,42,'bold 20px monospace',mint)
+      if (planning) print('Design discussion only     /     Which batch should we review first?',50,681,'bold 23px monospace',gold)
     } else {
       const [,section,mode,title,a,b,caption]=cards[i]
       const progress=Math.min(1,age/2)
@@ -220,6 +224,10 @@ function player(data) {
   let length=0
   get('media').onchange=()=>{
     length=0
+    planning=false
+    clip.pause()
+    clip.onloadedmetadata=null
+    clip.onerror=null
     if (clip.src) URL.revokeObjectURL(clip.src)
     const file=get('media').files[0]
     clip.removeAttribute('src')
@@ -227,15 +235,18 @@ function player(data) {
     start.disabled=Boolean(file)
     if (!file) { message.textContent='Ready to render without a development clip.'; return }
     clip.onloadedmetadata=()=>{
-      if (!(clip.duration>0 && clip.duration<=40 && clip.videoWidth)) {
-        message.textContent='Choose a playable clip of up to 40 seconds or clear the selection.'
+      if (!(Number.isFinite(clip.duration) && clip.duration>0 && clip.videoWidth && clip.videoHeight)) {
+        message.textContent='Choose a playable local clip with a known duration.'
         return
       }
-      length=clip.duration
+      planning=clip.duration>40
+      length=planning?8:clip.duration
       start.disabled=false
-      message.textContent='Check the clip for credentials and personal information. Audio is omitted.'
+      message.textContent=planning
+        ?'Planning excerpt selected. Only the first 8 seconds and top 90% appear. Check those frames for private details. Audio is omitted.'
+        :'Check the clip for credentials and personal information. Audio is omitted.'
     }
-    clip.onerror=()=>{message.textContent='Cannot play this clip. Choose a different video.'}
+    clip.onerror=()=>{start.disabled=true;message.textContent='Cannot play this clip. Choose a different video.'}
     clip.src=URL.createObjectURL(file)
   }
   start.onclick=()=>{
@@ -273,6 +284,7 @@ function player(data) {
       stream.getTracks().forEach(t=>t.stop())
       start.disabled=size.disabled=get('media').disabled=false
       clip.controls=true
+      clip.hidden=!length
       if (failed || !parts.length) { message.textContent=failed||'No frames recorded.'; return }
       if (save.href) URL.revokeObjectURL(save.href)
       save.href=URL.createObjectURL(new Blob(parts,{type:'video/webm'}))
@@ -291,12 +303,12 @@ function player(data) {
       if (length && t>=insert && t<insert+length) {
         if (!playing) {
           playing=true
-          clip.currentTime=0
           clip.play().catch(()=>stop('Clip playback failed. Check the local file.'))
         }
-        if (clip.readyState>=2) draw(4,t/total,clip)
+        if (clip.readyState>=2 && !clip.seeking && clip.currentTime<length) draw(4,t/total,clip)
       } else {
         if (t>=insert+length && length && (!playing || clip.currentTime<length-0.75)) {stop('Clip stalled. Preview it fully and try again.');return}
+        if (playing && !clip.paused) clip.pause()
         let seconds=t-(t>=insert+length?length:0),i=0
         while (i<cards.length-1 && seconds>=cards[i][0]) seconds-=cards[i++][0]
         draw(i,t/total,null,seconds)
@@ -307,6 +319,11 @@ function player(data) {
     try {recorder.start(1000)}
     catch {stream.getTracks().forEach(t=>t.stop());message.textContent='Recording failed to start.';return}
     clip.pause()
+    if (length) {
+      clip.currentTime=0
+      clip.playbackRate=1
+      clip.hidden=true
+    }
     get('preview').pause()
     get('preview').hidden=true
     start.disabled=size.disabled=get('media').disabled=true
@@ -334,8 +351,8 @@ button:disabled{opacity:.5}video{width:min(480px,100%)}#preview{width:100%}[hidd
 <header><h1>Flakehunter · Video studio</h1><a href="morning.html">Morning report</a><a href="night-log.json">View execution log</a></header>
 <canvas id="art" width="400" height="144" hidden></canvas>
 <canvas id="screen" width="1280" height="720" aria-label="Flakehunter demo"></canvas>
-<p>Two minutes · silent WebM. Momo illustrates the recorded hunt and a separate restart. Only the film frame above is captured. Add genuine Tirion footage at 0:40 if available. Remove personal details and credentials first.</p>
-<section><label>Tirion clip · up to 40 seconds<br><input type="file" id="media" accept="video/*"></label>
+<p>Two minutes · silent WebM. Momo illustrates the recorded hunt and a separate restart. Only the film frame above is captured. Add genuine Tirion footage at 0:40 if available. For planning recordings over 40 seconds the studio uses the first 8 seconds, crops off the bottom 10% and labels the discussion. Check the visible area for personal details and credentials before sharing.</p>
+<section><label>Tirion clip · ≤40s in full, longer clips use an 8s planning intro<br><input type="file" id="media" accept="video/*"></label>
 <label>Resolution <select id="resolution"><option value="720">720p</option><option value="1080">1080p</option></select></label>
 <button id="start">Render WebM</button><a id="save" hidden>Save video</a></section>
 <p id="status" role="status">Ready to render. Keep this tab visible until the video is ready.</p>
