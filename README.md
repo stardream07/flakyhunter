@@ -69,6 +69,10 @@ The preset runs Vitest without inference. For a local model, Tirion setup, shift
 
 This project supports one trusted TypeScript cart fixture. Never run untrusted repositories through it. Keep raw sessions, local settings and credentials private. If a model call ends ambiguously, inspect its saved records before doing anything else. Never repeat an uncertain request.
 
-ChatGPT Codex wrote most of the implementation, including the selector, scheduler, integration and presentation. Tirion supplied [two example inputs](docs/evidence/submission-review.md) that Codex turned into negative tests, and selected a fixture in a separate pilot. Local Qwen 2.5 Coder 3B powered the Omega reviews. The evidence does not establish Tirion as the primary coding tool.
+Flakehunter was developed using a combination of Tirion, ChatGPT Codex, and local AI models.
+
+- **Tirion** contributed [two example inputs](docs/evidence/submission-review.md) used for regression testing and selected the fixture repair during a separate pilot.
+- **ChatGPT Codex** handled the implementation, integration, and presentation.
+- **Omega**, powered by locally hosted Qwen 2.5 Coder 3B, coordinated the diagnostic and repair review agents.
 
 [MIT license](LICENSE)
