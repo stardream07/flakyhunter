@@ -1,6 +1,6 @@
-# Flakehunter · Submission worksheet
+# Flakehunter · Release notes for the project owner
 
-**23 December 2026, IST** · Target 8 pm · [Official cutoff 11:59 pm](https://www.wemakedevs.org/hackathons/nightshift). Private draft. Personal registration confirmed by the owner. MIT approved. Publication, sharing logs, external contact, repair merges and submission each require owner permission.
+**23 December 2026, IST** · Target 8 pm · [Official cutoff 11:59 pm](https://www.wemakedevs.org/hackathons/nightshift). Personal registration confirmed by the owner. MIT approved. Publication, sharing logs, external contact, repair merges and submission each require owner permission.
 
 **Eligibility remains unresolved.** The rules require Tirion as the main development tool. Codex wrote most of the code. Do not claim primary Tirion development. The [evidence review](evidence/submission-review.md) records exactly what each tool contributed. A local review flag cannot establish eligibility.
 
@@ -29,7 +29,7 @@ Codex wrote most of the project. Two Tirion examples informed regression tests. 
 - [Repository](https://github.com/stardream07/flakyhunter) · private pending owner approval.
 - [SonarQube Cloud](https://sonarcloud.io/dashboard?id=stardream07_flakyhunter&branch=main) · check the final full main SHA. [Gate for the tested revision](https://github.com/stardream07/flakyhunter/runs/157707060154).
 - [Recorded Windows results](evidence/submission-review.md) · aggregate counts only. The required UTC log is local.
-- [Restart evidence](evidence/windows-recovery.json) · separate preset exercise. The stronger current test checks 20 retained attempts.
+- [Restart evidence](evidence/windows-recovery.json) · separate preset exercise. The stronger test passed locally on December 23, retaining all 20 attempts.
 - Video · use a reviewed, accessible video link only after permission. No upload has been made.
 
 ## Feedback drafts
@@ -50,25 +50,35 @@ Codex wrote most of the project. Two Tirion examples informed regression tests. 
 
 **Request.** A local timeline showing model load, scheduled waits, worker activity, restored checkpoints and tool journal availability would help explain long gaps and recovery without exposing prompts.
 
-## Private demo production
+## Local release package
 
-Use [docs/demo.mjs](demo.mjs) from a clean, installed project root with the **Dec 22–23 shift ID**. Keep the ID and original run folders private. Run `node docs/demo.mjs SHIFT_ID` once. The tool checks the ledger, revision, timing and totals, runs the audit and restart unit tests, then invokes the existing offline preset crash exercise once with a fresh ID. It creates a unique ignored folder under `runs/` containing `demo.html`, `morning.html` and `night-log.json`. No server or model is needed. Keep this folder to reopen the page without repeating the test.
+The overnight shift, original morning audit and separate preset crash exercise already completed. Use the existing local artifacts. Keep the original shift, preset results and first demo together in the same project. No upload, model call or recovery is needed to refresh the package.
 
-For an existing demo, run `node docs/export-draft.mjs` and open the returned path to refresh the captions and export a silent draft without repeating the restart. This creates a new page and leaves the original untouched. To include footage, use `node docs/export-draft.mjs --manual` to create a new page with the clip picker and updated captions.
+From the project root, run `node docs/export-draft.mjs --review` to print the new app path. Every refresh creates a different ignored `runs/release-*` folder. Use the same folder for all of these files.
 
-Open the generated demo page in Chrome or Edge. Choose a reviewed local Tirion development clip of up to 40 seconds if available. Click **Render WebM**, keep the tab visible, then **Save video**. Inspect playback and duration locally. The captioned cut is 94 seconds plus the clip, with audio omitted. Only the canvas is recorded.
-
-| Time without insert | What the viewer sees |
+| File | Role |
 | --- | --- |
-| 0:00–0:23 | Momo, a failing seed and the two Omega roles |
-| 0:23–0:33 | A Tirion test input shows why Scout refuses to blame a fixed order for changing failures |
-| 0:33 | Optional real development recording. All later times move by the clip duration |
-| 0:33–0:49 | Scratch fixture change and the same seed passing |
-| 0:49–1:06 | Separate preset recovery replay from the new worker timestamps |
-| 1:06–1:25 | First six hours and the full baseline distribution |
-| 1:25–1:34 | Passing main gate and pending candidate decision |
+| `index.html` | Interactive cart example with links to the full report and execution log |
+| `morning.html` | Static report for the audited Windows shift |
+| `night-log.json` | Validated UTC events for local review |
+| `studio.html` | Manual WebM production with a clip picker and resolution options |
+| `render.html` | Automatic 720p export and playback check without a development clip |
 
-This cut visualizes evidence. It does not film the CLI. Without real Tirion footage, it is an incomplete draft. Inspect the original private session and corresponding test diff. Show only genuine activity with paths, account details and credentials cropped. For the strongest pull-the-plug evidence include direct footage of the preset worker stopping and resuming. If capturing it separately, record the existing `npm.cmd run recovery` command in an installed checkout and label that run separately. Do not interrupt or restart the saved shift. Stay under three minutes.
+The refresh finds the original live shift by revision and timing. It compares the newly audited state and ledger with the existing export, rejects conflicts and reads only JSON from the previous movie page. The three separate recovery timestamps come from that page. The app, art, report and player come from the current source. Never edit the saved files to satisfy a check.
+
+Use `studio.html` for final production. Choose a reviewed local Tirion development clip up to 40 seconds long. Screen out paths, secrets, prompts containing private details and account information. The studio captures only the canvas and omits audio. Choose 1080p if the machine can sustain it, otherwise 720p. Click **Render WebM**, keep the tab visible and inspect playback before saving. The download is a separate local file.
+
+| Base timeline | Evidence |
+| --- | --- |
+| 0:00–0:23 | Price changes with order, same failing seed and passing control |
+| 0:23–0:40 | Omega handoff and the negative test informed by Tirion |
+| 0:40 | Insert real Tirion development footage here. Later times shift by the clip duration |
+| 0:40–0:58 | Permitted scratch edit and matched rerun |
+| 0:58–1:18 | Separate forced restart after verification 5 and continuation at 6 |
+| 1:18–1:40 | Six-hour interval, full baseline and successful candidate checks |
+| 1:40–2:00 | Main analysis, candidate review and sunrise |
+
+The base cut lasts 120 seconds and the maximum is 160 seconds. Animated events reconstruct measured results. They are not terminal recordings. The owner still needs authentic Tirion development footage. For direct agent and recovery footage use only genuinely recorded material. If adding it in a separate editor, keep the total under three minutes. No clip resolves the primary-tool requirement by itself.
 
 ## Release checks
 
