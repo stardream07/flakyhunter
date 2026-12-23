@@ -227,11 +227,13 @@ export function finish() {
     ...seeds(30).map(s=>read('verify-'+s))]
   if (!report || data.some(r=>!r)) throw Error('Incomplete evidence')
   const json = JSON.stringify(journalData(data,sample)).replaceAll('<','\\u003c')
-  const doc = source('index.html')
-    .replace('id="fh-archive">null',()=> 'id="fh-archive">'+json)
-    .replace('Start hunt','Play saved hunt')
-    .replace('Browser lab &nbsp;·&nbsp; Preset repairs &nbsp;·&nbsp; No repository changes',
-      'Vitest replay · '+(live?'Tirion':reuse?'Tirion reuse':'preset')+' · SonarQube pending')
+  const template = source('index.html')
+  const method = live ? 'Tirion' : reuse ? 'Tirion reuse' : 'Preset repair'
+  const marker = 'id="fh-archive">null'
+  if (template.split(marker).length !== 2 || !template.includes('<main id="momo-hunt">'))
+    throw Error('Missing journal template markers')
+  const doc = template.replace(marker,()=> 'id="fh-archive">'+json)
+    .replace('<main id="momo-hunt">','<main id="momo-hunt" data-method="'+method+'">')
   writeFileSync(join(dir,'journal.html'),doc)
   console.log('Batch complete. Review the local report and journal before merging.')
 }
