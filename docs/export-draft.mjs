@@ -63,14 +63,17 @@ function renderCopy(page) {
 }
 
 function locate() {
-  if (process.argv[2]) return resolve(process.argv[2])
   const candidates = readdirSync('runs',{withFileTypes:true})
     .filter(e=>e.isDirectory() && /^private-demo-[a-zA-Z0-9]{6}$/.test(e.name))
-  if (candidates.length !== 1) throw Error('Supply the original demo.html path as the only argument.')
-  return resolve('runs',candidates[0].name,'demo.html')
+  if (candidates.length !== 1) throw Error('Expected exactly one private demo folder. Use the original demo page instead.')
+  const directory = resolve('runs',candidates[0].name)
+  const files = readdirSync(directory,{withFileTypes:true})
+  if (!files.some(f=>f.name==='demo.html' && f.isFile())) throw Error('Missing local demo page.')
+  return directory
 }
 
-const source = locate()
-const output = resolve(source,'..','draft-'+randomUUID()+'.html')
-writeFileSync(output,renderCopy(readFileSync(source,'utf8')),{flag:'wx'})
+const directory = locate()
+const source = readFileSync(resolve(directory,'demo.html'),'utf8')
+const output = resolve(directory,'draft-'+randomUUID()+'.html')
+writeFileSync(output,renderCopy(source),{flag:'wx'})
 console.log(output)
