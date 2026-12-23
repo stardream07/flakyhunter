@@ -2,7 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { order, run, allowed } from '../src/hunt.mjs'
 import { planOrders, cadence } from '../src/schedule.mjs'
-import { renderReport } from './report.mjs'
+import { readFileSync } from 'node:fs'
+import { matchesWindow, rebuild } from '../docs/export-draft.mjs'
+import { getScene, scenes, summarize } from '../docs/demo.mjs'
+import { matchedFailures, renderReport } from './report.mjs'
 import { audit, intervals, firstSixHours } from './audit.mjs'
 
 const stamp = n => new Date(n).toISOString()
@@ -167,4 +170,65 @@ test('an hour boundary counts once, incomplete work earns no checks and short ru
   assert.equal(partial.reachedCutoff,false)
   assert.equal(partial.hours.length,1)
   assert.equal(partial.end,stamp(hour))
+})
+
+test('the full shift wins over a pilot sharing its revision, regardless of listing order',()=>{
+  const saved={revision:'same',timing:{start:'A',end:'B'},rows:Array(28)}
+  const full={revision:'same',key:'full',started:'A',ended:'B',completed:28,live:true,rehearsal:false}
+  const pilot={...full,key:'pilot',rehearsal:true,completed:2}
+  for(const candidates of [[full,pilot],[pilot,full]]) {
+    const match=candidates.filter(h=>matchesWindow(h,h.key,saved))
+    assert.deepEqual(match,[full])
+  }
+  for(const changed of [{started:'C'},{ended:'C'},{completed:27},{live:false},{rehearsal:true},
+    {key:'other'},{revision:'other'}]) assert.equal(matchesWindow({...full,...changed},'full',saved),false)
+})
+
+test('paired totals exclude deferred work and require the same seed and order',()=>{
+  const failed={seed:7,order:['coupon','price'],pass:false}
+  const events=[failed,...Array(14).fill({pass:true}),{...failed,pass:true}]
+  const verified={outcome:'verified',events}
+  assert.equal(matchedFailures([verified,{outcome:'deferred',events}]),1)
+  for(const change of [{seed:8},{order:['price','coupon']},{pass:false}]) {
+    events[15]={...failed,pass:true,...change}
+    assert.throws(()=>matchedFailures([verified]),/same-order/)
+  }
+})
+
+test('an old demo supplies data only, never its old scripts, controls or report',()=>{
+  // Synthetic in-memory inputs. No saved run is read or written.
+  const {state,morning}=sample()
+  state.interrupted=null
+  state.identity.revision='a6cca3f8496a80c6e1446ed1a817e23c4dc54973'
+  morning.revision=state.identity.revision
+  morning.eligibleForReview=true
+  state.batches.forEach((batch,i)=>{
+    const at=ms=>stamp(Date.UTC(2026,11,22,1)+i*cadence+ms)
+    batch.started=at(0)
+    batch.ended=at(120000)
+    batch.attempts.forEach((event,j)=>{
+      event.started=at(j*2000+100)
+      event.at=at(j*2000+1200)
+    })
+  })
+  const ledger=state.batches.map(b=>JSON.stringify({revision:morning.revision,...b})).join('\n')
+  const data=audit({state,morning,ledger})
+  const saved=JSON.parse(JSON.stringify(data))
+  const app=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+  const summary=summarize(data,['00:00:01.000','00:00:02.000','00:00:30.000'])
+  const previous='old-ui-marker\nplayer('+JSON.stringify(summary)+')\n</script>'
+  const files=rebuild(app,data,saved,previous)
+  const studio=files['studio.html']
+  assert.ok(studio.includes(getScene(app)))
+  assert.ok(studio.includes('id="resolution"'))
+  assert.ok(!studio.includes('old-ui-marker'))
+  assert.ok(!studio.includes('autoExport()'))
+  assert.ok(files['render.html'].includes('autoExport()'))
+  assert.ok(files['index.html'].includes('href="morning.html"'))
+  assert.ok(files['morning.html'].includes('143 of 143 failures passed on replay'))
+  assert.deepEqual(JSON.parse(files['night-log.json']),saved)
+  assert.equal(scenes(summary).reduce((sum,card)=>sum+card[0],0),120)
+  assert.throws(()=>rebuild(app,data,{...saved,checks:0},previous),/original audited shift/)
+  assert.throws(()=>rebuild(app,data,saved,previous.replace('00:00:01.000','invalid')),/timestamps/)
+  assert.throws(()=>rebuild(app,data,saved,previous.replace('"minutes":407','"minutes":17')),/different run/)
 })
