@@ -228,7 +228,9 @@ export function finish() {
   if (!report || data.some(r=>!r)) throw Error('Incomplete evidence')
   const json = JSON.stringify(journalData(data,sample)).replaceAll('<','\\u003c')
   const template = source('index.html')
-  const method = live ? 'Tirion' : reuse ? 'Tirion reuse' : 'Preset repair'
+  let method = 'Preset repair'
+  if (live) method = 'Tirion'
+  else if (reuse) method = 'Tirion reuse'
   const marker = 'id="fh-archive">null'
   if (template.split(marker).length !== 2 || !template.includes('<main id="momo-hunt">'))
     throw Error('Missing journal template markers')
