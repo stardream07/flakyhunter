@@ -1,6 +1,7 @@
 // Private, offline demo production. No model, server, Git writes or public output.
 // Run from the project root with node docs/demo.mjs SHIFT_ID
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { systemEnv } from '../src/child-env.mjs'
@@ -71,7 +72,7 @@ function summarize(data,restart) {
 }
 
 // Captions describe recorded events. Only a separately supplied clip can show a real Tirion session.
-function scenes(d) {
+export function scenes(d) {
   const [five,six,last] = d.restart
   return [
     [6,'01   /   FLAKEHUNTER','idle','Why did a ₹100 cart cost ₹80?',
@@ -84,10 +85,10 @@ function scenes(d) {
       'Scout replayed two orders twice and ran price alone.',
       'Smith checked the evidence and recommended a fresh cart.',
       'Local Qwen 2.5 Coder 3B   /   Ollama'],
-    [10,'04   /   TIRION     +     DEVELOPMENT','scan','When should Scout refuse to guess?',
-      'Tirion supplied test inputs. Codex turned them into regression tests.',
-      'Two failures, one order    /    expect(selectReplay(rows)).toBe(null)',
-      'Code evidence   /   e0d6222 + 86a0ea2   /   Codex wrote most of the project'],
+    [10,'04   /   SCOUT     •     REGRESSION TEST','scan','Same order. Different failures.',
+      'Run 1 passes. Run 2 fails on test001. Run 3 fails on test002.',
+      'The order never changed, so Scout has no reason to blame it.',
+      'Test input from Tirion   /   expect(selectReplay(rows)).toBe(null)'],
     [9,'05   /   TIRION     +     PILOT CHOICE','strike','Give every test its own cart.',
       '−   export const fixture = leaking',
       '+   export const fixture = isolated',
@@ -314,4 +315,5 @@ function prepare(id) {
   console.log(resolve(out,'demo.html'))
 }
 
-prepare(process.argv[2])
+// Importing captions must never start a recovery test.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) prepare(process.argv[2])
