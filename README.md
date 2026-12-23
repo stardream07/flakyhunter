@@ -27,7 +27,9 @@ The browser runs an eight-test example with preset decisions. A saved Vitest jou
 
 Across the full run, 143 of 280 baseline orders failed. All 28 batches verified and none were deferred. The first six hours had no gaps above 17 minutes. The longest stretch within that local threshold was 407 minutes. The operator separately reported no intervention during those six hours.
 
-These totals exclude the previous night's 27 batches and its separate recovery. The [run summary](docs/evidence/submission-review.md) contains aggregate observations. A local export adds the timestamped log, per-batch evidence and a morning report. Raw records stay on the machine that ran the shift.
+[Open the timestamped execution log](runs/night-log.json) · [Read the run summary and tool contributions](docs/evidence/submission-review.md)
+
+The log contains 1,260 test attempts in UTC. For an example, compare `scout-3` and `verify-1` in the first batch. Both ran the same eight tests in the same order with seed 51. The second run passed with a fresh cart. The totals exclude the previous night’s 27 batches and its separate recovery.
 
 ## How the agents work
 
