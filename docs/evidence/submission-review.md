@@ -2,7 +2,13 @@
 
 **Eligibility remains unresolved.** The [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift) require Tirion as the primary coding tool. Codex wrote most of the project, including the Scout selector and scheduler. Tirion produced two inputs that Codex adapted into negative tests ([first](https://github.com/stardream07/flakyhunter/commit/e0d62228ee0eae7587d8300337ab10adfb7c7311), [second](https://github.com/stardream07/flakyhunter/commit/86a0ea25f183efa94ceeea8a69d794ea85da129d)). Neither supplied the selector implementation. A separate pilot used Tirion to choose a fixture label. The worker constructed the permitted edit in a scratch copy. This history does not establish primary development with Tirion.
 
-## Windows evidence
+## December 22–23 Windows run
+
+The owner's terminal showed 28 verified batches, zero deferred and 6,720 candidate checks. The longest stretch under the local gap limit was 407 minutes against a 360-minute target. The last batch finished on December 23 at 02:36 IST. These totals stand alone. They exclude the earlier shift and its recovery.
+
+The owner checked out [a6cca3f](https://github.com/stardream07/flakyhunter/commit/a6cca3f8496a80c6e1446ed1a817e23c4dc54973) before launch. Its [main quality gate passed](https://github.com/stardream07/flakyhunter/runs/157707060154). The launch specified reuse of the earlier Tirion choice. Verify the saved revision, request count, timing and reuse with the local morning audit. Confirm hands-off operation with the owner. The terminal totals alone cannot establish human input, candidate approval or hackathon eligibility.
+
+## December 21–22 Windows evidence
 
 The owner ran read-only PowerShell checks. The 27 pre-recovery ledger lines matched the first 27 final lines in order after joining lines. The prior repair reference matched the earlier pilot. That pilot recorded exit code 0 and selected `isolated`. All 27 original batches reused it.
 
