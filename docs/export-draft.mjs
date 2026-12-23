@@ -72,6 +72,13 @@ export function rebuild(app,data,saved,previous) {
 }
 
 const entries=dir=>readdirSync(dir,{withFileTypes:true})
+// Pilot and full run can share a commit. Identify the exact window before auditing.
+export function matchesWindow(header,key,saved) {
+  return header?.key===key && header.live===true && header.rehearsal===false &&
+    header.revision===saved.revision && header.started===saved.timing.start &&
+    header.ended===saved.timing.end && header.completed===saved.rows.length
+}
+
 function findShift(saved) {
   const matches=[]
   for (const entry of entries('runs')) {
@@ -84,12 +91,10 @@ function findShift(saved) {
       if(!lstatSync(file).isFile()) continue
       header=JSON.parse(readFileSync(file,'utf8'))
     } catch {continue}
-    if(header?.revision!==saved.revision || header?.key!==entry.name) continue
-    const data=readShift(entry.name)
-    if(data.timing.start===saved.timing.start) matches.push(data)
+    if (matchesWindow(header,entry.name,saved)) matches.push(entry.name)
   }
   if(matches.length!==1) throw Error('Expected one original shift matching the saved log.')
-  return matches[0]
+  return readShift(matches[0])
 }
 
 function generate() {
