@@ -54,12 +54,14 @@ Codex wrote most of the project. Two Tirion examples informed regression tests. 
 
 Use [docs/demo.mjs](demo.mjs) from a clean, installed project root with the **Dec 22–23 shift ID**. Keep the ID and original run folders private. Run `node docs/demo.mjs SHIFT_ID` once. The tool checks the ledger, revision, timing and totals, runs the audit and restart unit tests, then invokes the existing offline preset crash exercise once with a fresh ID. It creates a unique ignored folder under `runs/` containing `demo.html`, `morning.html` and `night-log.json`. No server or model is needed. Keep this folder to reopen the page without repeating the test.
 
+For an existing demo, run `node docs/export-draft.mjs` and open the returned path to refresh the captions and export a silent draft without repeating the restart. This creates a new page and leaves the original untouched. To include footage, use `node docs/export-draft.mjs --manual` to create a new page with the clip picker and updated captions.
+
 Open the generated demo page in Chrome or Edge. Choose a reviewed local Tirion development clip of up to 40 seconds if available. Click **Render WebM**, keep the tab visible, then **Save video**. Inspect playback and duration locally. The captioned cut is 94 seconds plus the clip, with audio omitted. Only the canvas is recorded.
 
 | Time without insert | What the viewer sees |
 | --- | --- |
 | 0:00–0:23 | Momo, a failing seed and the two Omega roles |
-| 0:23–0:33 | How a Tirion input informed a negative test and who wrote the implementation |
+| 0:23–0:33 | A Tirion test input shows why Scout refuses to blame a fixed order for changing failures |
 | 0:33 | Optional real development recording. All later times move by the clip duration |
 | 0:33–0:49 | Scratch fixture change and the same seed passing |
 | 0:49–1:06 | Separate preset recovery replay from the new worker timestamps |
