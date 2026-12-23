@@ -1,12 +1,20 @@
 # Continue Flakehunter here
 
-**22 December 2026, IST** · [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) closes 23 December at 11:59 pm IST. Target submission by 8 pm IST.
+**23 December 2026, IST** · Target 8 pm · [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) closes at 11:59 pm.
 
-Read [README.md](README.md) and [the plan](docs/IMPLEMENTATION_PLAN.md). Keep this repository private until the owner approves a visibility change. Do not incur charges. All Actions workflows are manual only. Do not dispatch any unless free usage has been confirmed. No hosted shift was started. Never commit tokens, personal paths, private model transcripts or unreviewed run folders. Preserve Momo, the sword, the offline sample and the journal.
+Read [README](README.md), [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the submission worksheet](docs/SUBMISSION_PLAN.md) for form copy, feedback drafts, the demo and remaining release decisions. Check the latest main SHA and its SonarCloud Code Analysis result. [4c15406 passed](https://github.com/stardream07/flakyhunter/runs/158406412091) before this update.
 
-For the deadline, remaining decisions and timed demo, start with the [December 23 submission plan](docs/SUBMISSION_PLAN.md). The development history below preserves earlier experiments and failures.
+Keep the repository private. The owner confirmed registration and approved MIT licensing. Do not publish logs, change visibility, submit, contact anyone or merge a repair without separate permission. Use local inference only. No paid tools, trials, Actions, overnight reruns or repeated uncertain requests. Preserve all runs, local settings and the existing stash. Review the email address in Git history before any release.
 
-## Current evidence
+## December 23 handoff
+
+- **Run complete.** Use the Dec 22–23 run at a6cca3f. The owner confirmed leaving it alone for the first six hours. [Audit summary](docs/evidence/submission-review.md) shows 24 verified batches and zero gaps over 17 minutes in that window. Full run totals are 28 verified, zero deferred, 143 of 280 baseline orders failed and 840 candidate orders passed with 6,720 checks. The longest stretch within the gap limit was 407 minutes. The earlier 27 batches and separately recovered b27 below are independent history.
+- **Provenance.** The final shift reused the prior isolated choice with zero new Tirion requests. The audit allowed human review. The candidate gate remains pending. Codex wrote most of the project. Two Tirion development inputs informed negative tests. Primary Tirion development is unproven. No one has contacted the organizers on the owner's behalf.
+- **Demo.** Codex added [the offline renderer](docs/demo.mjs) under docs. It leaves Momo and the worker unchanged. The owner received one PowerShell block pinned to [8b751fa](https://github.com/stardream07/flakyhunter/runs/158404893663). Check for a newly generated private demo before starting anything. If present, reopen its demo.html. Further worksheet and handoff edits do not require repeating the test.
+- **Verification limits.** Ten audit and restart tests passed in a JavaScript harness with the existing fixtures. The renderer was exercised with simulated browser controls, including interruption and invalid clips. The remote Windows environment disconnected. Await confirmation of native checks, fresh preset recovery and WebM playback. A replay alone cannot show genuine Tirion development. No video, log or form has been released.
+- **Next.** Review the local export and real development footage, decide eligibility with the owner, and follow the worksheet. Ask for only a short result or a redacted error if Windows is unavailable. No raw sessions or credentials in chat.
+
+## Earlier evidence through December 22
 
 | Check | Actual result |
 | --- | --- |
@@ -24,14 +32,6 @@ For the deadline, remaining decisions and timed demo, start with the [December 2
 The owner opened the updated report on Windows. All 28 pairs of replay seeds matched the saved records. [Observed results](docs/evidence/windows-scout.md) separate operator confirmation from timestamps. The owner reported no agent intervention in the first six hours. Five local timing gaps remain visible. The separate final recovery stays excluded. No further run is required just to check Scout.
 
 The owner approved MIT licensing only. Keep the repository private. Commit 1eacc2c added the license. SonarQube Cloud is connected with automatic analysis. Use only the Free plan with available capacity, never a paid trial or a hosted Actions run.
-
-## Next milestones
-
-1. Review the generated night-log.json for sharing. Keep its original timestamps and the separately identified recovery. Attach the actual log alongside the operator statement for any event review.
-2. Keep subsequent Tirion development evidence. Codex authored the selector and most of the implementation. The primary development tool requirement remains a qualification risk.
-3. If a new attempt is needed, use a fresh ID with reliable power. Keep the original records intact. Never resend an uncertain model call.
-4. The confirmed project is stardream07_flakyhunter on sonarcloud.io. Use the SonarQube GitHub check or run `npm.cmd run gate` locally. Verify the exact published main revision again after every subsequent change. A scratch candidate needs separate analysis before any claim of candidate approval.
-5. Confirm registration, capture a demo under three minutes showing development, agent handoff and recovery, prepare the feedback form, and obtain explicit approval before making the project public or submitting it. The plan includes the original demo timing.
 
 ## Development history
 
