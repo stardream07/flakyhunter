@@ -120,7 +120,7 @@ function scoutProof(rows) {
       <div class="diff"><strong>coupon → price</strong><br><span class="bad">${failed} of ${failed} failed · ₹80</span></div>
       <div class="diff"><strong>price → coupon</strong><br><span class="ok">${scans.length-failed} of ${scans.length-failed} passed · ₹100</span></div>
     </div>
-    <small>Both selected replay seeds match the original record in all ${rows.length} batches. </small>
+    <small>Both selected replay seeds match the original record in all ${rows.length} batches.</small>
   </section>`
 }
 
@@ -137,18 +137,41 @@ function proof(rows) {
     <span class="bad">Before · failed</span> &nbsp; → &nbsp; <span class="ok">After · ₹100 passed</span>`
 }
 
-export function renderReport(data) {
+function verification(data,paired,baseline,deferred) {
+  const rate=100*data.baselineFailures/baseline
+  return `<section><small>03 · Verification</small><h2>${paired} of ${data.baselineFailures} failures passed on replay</h2>
+<p>Each match uses the same seed and test order. The baseline includes ten orders per batch.</p>
+<div class="ends"><span>Baseline · ${baseline} orders</span><span class="bad">${rate.toFixed(1)}% failed</span></div>
+<div class="bar" aria-hidden="true"><i style="width:${rate.toFixed(3)}%"></i></div>
+${data.orders?'<div class="ends"><span>Candidate · '+data.orders+' orders</span><span class="ok">100% passed</span></div><div class="bar" aria-hidden="true"></div>':'<p>No candidate orders verified.</p>'}
+<small>Coral · failed &nbsp; / &nbsp; Mint · passed &nbsp; / &nbsp; Each bar spans 0–100%</small>
+<p>${deferred} deferred batches. ${deferred?'Deferred work contributes no candidate checks.':'All eight assertions stayed in place.'}</p></section>`
+}
+
+function timingSection(data,measured) {
   const {timing:t,recovery:r,rows,firstSixHours:six}=data
+  const gapRows=t.gaps.map(g=>'<li>'+day(g.from)+' '+clock(g.from)+' → '+day(g.to)+' '+clock(g.to)+' · '+elapsed(g.ms)+'</li>').join('')
+  const known=measured && data.eligibleForReview && !r && t.start.startsWith('2026-12-22T') &&
+    six.reachedCutoff && six.verified===24 && data.verified===28 && data.baselineFailures===143 && data.tirionRequests===0
+  return `<section><small>04 · Overnight timeline · UTC</small>
+<h2>${elapsed(t.spanMs)} from first to last record${r?' before recovery':''}</h2>
+${timeline(t,rows,six)}
+<p>Longest stretch within the 17-minute limit · <strong>${elapsed(t.longest.ms)}</strong> (${Math.floor(t.longest.ms/60000)} full minutes)</p>
+<p><strong>${six.reachedCutoff?'First six hours':'Partial window'}</strong> · ${six.verified} verified batches · ${integer(six.checks/8)} passing orders · ${integer(six.checks)} checks · ${six.gapsOverThreshold} gaps over the limit.</p>
+<small>${known?'Operator-reported autonomous run for the first six hours. ':''}The local timing check allows two minutes beyond each 15-minute interval.</small>
+${gapRows?'<ul class="warn">'+gapRows+'</ul>':''}
+${r?`<p class="warn">Interrupted ${day(r.interrupted)} at ${clock(r.interrupted)} UTC. Batch ${r.slot+1} was ${rows.at(-1).outcome} separately on ${day(r.started)} at ${clock(r.started)}–${clock(r.ended)} UTC.</p>`:''}
+${localWindow(six)}</section>`
+}
+
+export function renderReport(data) {
+  const {recovery:r,rows}=data
   const baseline=rows.length*10, deferred=rows.length-data.verified
   const paired=matchedFailures(rows)
   const stats=[[data.verified+'/'+rows.length,'Batches verified',''],[data.baselineFailures+'/'+baseline,'Baseline orders failed','bad'],
     [integer(data.orders),'Candidate orders passed','ok'],[integer(data.checks),'Candidate checks passed','ok']]
   const reused=rows.some(row=>row.mode==='Tirion reuse')
-  const gapRows=t.gaps.map(g=>'<li>'+day(g.from)+' '+clock(g.from)+' → '+day(g.to)+' '+clock(g.to)+' · '+elapsed(g.ms)+'</li>').join('')
   const measured=data.revision==='a6cca3f8496a80c6e1446ed1a817e23c4dc54973'
-  const known=measured && data.eligibleForReview && !r && t.start.startsWith('2026-12-22T') &&
-    six.reachedCutoff && six.verified===24 && data.verified===28 && data.baselineFailures===143 && data.tirionRequests===0
-  const rate=100*data.baselineFailures/baseline
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -188,22 +211,8 @@ ${r?'<p class="warn">Totals include a separate recovery. The timeline and first 
 ${scoutProof(rows)}
 <div class="grid">
 <section><small>02 · Matched replay</small><h2>One change in a scratch copy</h2>${proof(rows)}</section>
-<section><small>03 · Verification</small><h2>${paired} of ${data.baselineFailures} failures passed on replay</h2>
-<p>Each match uses the same seed and test order. The baseline includes ten orders per batch.</p>
-<div class="ends"><span>Baseline · ${baseline} orders</span><span class="bad">${rate.toFixed(1)}% failed</span></div>
-<div class="bar" aria-hidden="true"><i style="width:${rate.toFixed(3)}%"></i></div>
-${data.orders?'<div class="ends"><span>Candidate · '+data.orders+' orders</span><span class="ok">100% passed</span></div><div class="bar" aria-hidden="true"></div>':'<p>No candidate orders verified.</p>'}
-<small>Coral · failed &nbsp; / &nbsp; Mint · passed &nbsp; / &nbsp; Each bar spans 0–100%</small>
-<p>${deferred} deferred batches. ${deferred?'Deferred work contributes no candidate checks.':'All eight assertions stayed in place.'}</p></section></div>
-<section><small>04 · Overnight timeline · UTC</small>
-<h2>${elapsed(t.spanMs)} from first to last record${r?' before recovery':''}</h2>
-${timeline(t,rows,six)}
-<p>Longest stretch within the 17-minute limit · <strong>${elapsed(t.longest.ms)}</strong> (${Math.floor(t.longest.ms/60000)} full minutes)</p>
-<p><strong>${six.reachedCutoff?'First six hours':'Partial window'}</strong> · ${six.verified} verified batches · ${integer(six.checks/8)} passing orders · ${integer(six.checks)} checks · ${six.gapsOverThreshold} gaps over the limit.</p>
-<small>${known?'Operator-reported autonomous run for the first six hours. ':''}The local timing check allows two minutes beyond each 15-minute interval.</small>
-${gapRows?'<ul class="warn">'+gapRows+'</ul>':''}
-${r?`<p class="warn">Interrupted ${day(r.interrupted)} at ${clock(r.interrupted)} UTC. Batch ${r.slot+1} was ${rows.at(-1).outcome} separately on ${day(r.started)} at ${clock(r.started)}–${clock(r.ended)} UTC.</p>`:''}
-${localWindow(six)}</section>
+${verification(data,paired,baseline,deferred)}</div>
+${timingSection(data,measured)}
 <div class="grid"><section><small>05 · Agent decisions</small><h2>What Omega checked</h2>
 <p>Scout compares the failing order with a passing order and the price test alone. Smith checks whether a fresh cart would remove the dependency.</p>
 <p>${reused?'The worker reused an earlier verified Tirion fixture choice. ':''}New Tirion requests · ${data.tirionRequests}.</p>
